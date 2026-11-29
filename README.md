@@ -41,7 +41,7 @@ docker run -p 8080:8080 wms-server
 The server is then available on `http://localhost:8080`. You can run the client from IntelliJ as described above. Stop the container with `Ctrl+C`.
 
 
-Everytime before writing code:
+Routine:
 
 ```
 git checkout main
