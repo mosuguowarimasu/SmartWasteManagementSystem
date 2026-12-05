@@ -19,7 +19,6 @@
     </properties>
 
     <dependencies>
-        <!-- Тесты -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -27,21 +26,12 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- База данных (JDBC-драйвер SQLite) -->
-        <dependency>
-            <groupId>org.xerial</groupId>
-            <artifactId>sqlite-jdbc</artifactId>
-            <version>${sqlite.version}</version>
-        </dependency>
-
-        <!-- JSON для обмена клиент-сервер -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>${gson.version}</version>
         </dependency>
 
-        <!-- Argon2 для хеширования паролей -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>

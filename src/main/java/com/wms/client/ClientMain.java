@@ -8,9 +8,14 @@ import java.awt.*;
 public class ClientMain {
 
     public static void main(String[] args) {
-        String serverUrl = args.length > 0
-                ? args[0]
-                : System.getenv().getOrDefault("SERVER_URL", "http://localhost:8080");
+        String serverUrl = "http://localhost:8080";
+
+        if (args.length > 0) {
+            serverUrl = args[0];
+        } else if (System.getenv("SERVER_URL") != null) {
+            serverUrl = System.getenv("SERVER_URL");
+        }
+
         ApiClient api = new ApiClient(serverUrl);
 
         SwingUtilities.invokeLater(() -> {

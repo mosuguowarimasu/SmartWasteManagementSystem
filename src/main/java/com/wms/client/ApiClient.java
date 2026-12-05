@@ -6,7 +6,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-/** Talks to the SWMS server over HTTP. */
+
 public class ApiClient {
 
     private final HttpClient http = HttpClient.newHttpClient();
