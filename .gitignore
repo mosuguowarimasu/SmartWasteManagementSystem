@@ -5,6 +5,7 @@
 target/
 out/
 *.iml
+data/
 
 # Log file
 *.log

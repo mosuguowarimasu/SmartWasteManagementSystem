@@ -1,3 +1,5 @@
+package com.wms.server.user;
+import com.wms.server.user.RegistrationException.Reason;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,20 +13,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UserServiceTest {
 
-    private InMemoryUserRepository repository;
+    private TestRepo repository;
     private PasswordHasher hasher;
     private UserService service;
 
     @BeforeEach
     void setUp() {
-        repository = new InMemoryUserRepository();
+        repository = new TestRepo();
         hasher = new PasswordHasher();
         service = new UserService(repository, hasher);
     }
 
     @Test
     void registersValidUserWithRegularRole() throws Exception {
-        User user = service.register("alex", "pass123");
+        User user = service.register("alex", "passw12344");
 
         assertEquals("alex", user.login());
         assertEquals(Role.USER, user.role());
@@ -33,19 +35,19 @@ class UserServiceTest {
 
     @Test
     void storesHashInsteadOfPlainPassword() throws Exception {
-        User user = service.register("alex", "pass123");
+        User user = service.register("alex", "passw12344");
 
-        byte[] plain = "pass123".getBytes(StandardCharsets.UTF_8);
+        byte[] plain = "passw12344".getBytes(StandardCharsets.UTF_8);
         assertFalse(Arrays.equals(plain, user.passwordHash()));
-        assertTrue(hasher.verify("pass123", user.salt(), user.passwordHash()));
+        assertTrue(hasher.verify("passw12344", user.salt(), user.passwordHash()));
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"ab", "has space", "semi,colon", "user"})
+    @ValueSource(strings = {"ab", "has space", "semi,colon", "юзер"})
     void rejectsInvalidLogin(String login) {
         RegistrationException ex = assertThrows(RegistrationException.class,
-                () -> service.register(login, "pass123"));
+                () -> service.register(login, "passw12344"));
 
         assertEquals(Reason.INVALID_LOGIN, ex.getReason());
         assertEquals(0, repository.size());
@@ -54,7 +56,7 @@ class UserServiceTest {
     @Test
     void rejectsTooLongLogin() {
         RegistrationException ex = assertThrows(RegistrationException.class,
-                () -> service.register("a".repeat(33), "pass123"));
+                () -> service.register("a".repeat(33), "passw12344"));
 
         assertEquals(Reason.INVALID_LOGIN, ex.getReason());
     }
@@ -80,10 +82,10 @@ class UserServiceTest {
 
     @Test
     void rejectsDuplicateLoginIgnoringCase() throws Exception {
-        service.register("Alex", "pass123");
+        service.register("Alex", "passw12344");
 
         RegistrationException ex = assertThrows(RegistrationException.class,
-                () -> service.register("alex", "pass123"));
+                () -> service.register("alex", "passw12344"));
 
         assertEquals(Reason.LOGIN_TAKEN, ex.getReason());
         assertEquals(1, repository.size());

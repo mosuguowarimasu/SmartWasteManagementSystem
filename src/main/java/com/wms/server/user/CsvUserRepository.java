@@ -1,0 +1,84 @@
+package com.wms.server.user;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+
+
+public class CsvUserRepository implements UserRepository {
+
+    private static final String HEADER = "login,role,salt,hash";
+
+    private final Path file;
+
+    public CsvUserRepository(Path file) {
+        this.file = file;
+        try {
+            Path parent = file.toAbsolutePath().getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            if (Files.notExists(file)) {
+                Files.writeString(file, HEADER + "\n", StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot initialise user storage: " + file, e);
+        }
+    }
+
+    @Override
+    public synchronized Optional<User> findByLogin(String login) {
+        try {
+            List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+            for (int i = 1; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (line.isBlank()) {
+                    continue;
+                }
+                User user = parse(line, i + 1);
+                if (user.login().equalsIgnoreCase(login)) {
+                    return Optional.of(user);
+                }
+            }
+            return Optional.empty();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read user storage: " + file, e);
+        }
+    }
+
+    @Override
+    public synchronized void save(User user) {
+        String login = user.login();
+        if (login.contains(",") || login.contains("\n") || login.contains("\r")) {
+            throw new IllegalArgumentException("Login contains characters that break the CSV format.");
+        }
+        String line = String.join(",",
+                login,
+                user.role().name(),
+                Base64.getEncoder().encodeToString(user.salt()),
+                Base64.getEncoder().encodeToString(user.passwordHash())) + "\n";
+        try {
+            Files.writeString(file, line, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write user storage: " + file, e);
+        }
+    }
+
+    private User parse(String line, int lineNumber) {
+        String[] parts = line.split(",", -1);
+        if (parts.length != 4) {
+            throw new IllegalStateException("Corrupted user file, line " + lineNumber);
+        }
+        return new User(
+                parts[0],
+                Role.valueOf(parts[1]),
+                Base64.getDecoder().decode(parts[2]),
+                Base64.getDecoder().decode(parts[3]));
+    }
+}

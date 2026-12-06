@@ -1,3 +1,5 @@
+package com.wms.server.user;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,7 +16,6 @@ class CsvUserRepositoryTest {
     Path tempDir;
 
     private Path usersFile() {
-        // Nested folder: the repository must create it itself.
         return tempDir.resolve("data").resolve("users.csv");
     }
 

@@ -1,3 +1,5 @@
+package com.wms.server.user;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -10,12 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RegisterConsoleTest {
 
-    private InMemoryUserRepository repository;
+    private TestRepo repository;
     private UserService service;
 
     @BeforeEach
     void setUp() {
-        repository = new InMemoryUserRepository();
+        repository = new TestRepo();
         service = new UserService(repository, new PasswordHasher());
     }
 
@@ -29,7 +31,7 @@ class RegisterConsoleTest {
 
     @Test
     void registersUserWhenPasswordsMatch() {
-        String output = run("alex\npass123\npass123\nn\n");
+        String output = run("alex\npassw1234\npassw1234\nn\n");
 
         assertTrue(output.contains("registered"));
         assertTrue(repository.findByLogin("alex").isPresent());
@@ -37,7 +39,7 @@ class RegisterConsoleTest {
 
     @Test
     void savesNothingWhenPasswordsDiffer() {
-        String output = run("alex\npass123\npass122\nn\n");
+        String output = run("alex\npassw1234\npass122\nn\n");
 
         assertTrue(output.contains("do not match"));
         assertEquals(0, repository.size());
@@ -45,7 +47,7 @@ class RegisterConsoleTest {
 
     @Test
     void showsServiceErrorForInvalidLogin() {
-        String output = run("a\npass123\npass123\nn\n");
+        String output = run("a\npassw1234\npassw1234\nn\n");
 
         assertTrue(output.contains("Registration failed"));
         assertEquals(0, repository.size());
@@ -53,9 +55,9 @@ class RegisterConsoleTest {
 
     @Test
     void canRegisterSeveralUsersInOneSession() {
-        run("alex\npass123\npass123\ny\nmaria\npass233\npass233\nn\n");
+        String output = run("alex\nsecret123\nsecret123\ny\nmaria\nsecret456\nsecret456\nn\n");
 
-        assertEquals(2, repository.size());
+        assertEquals(2, repository.size(), output);
     }
 
     @Test
