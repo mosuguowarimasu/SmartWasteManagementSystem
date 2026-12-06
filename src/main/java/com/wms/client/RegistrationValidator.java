@@ -1,0 +1,28 @@
+package com.wms.client;
+
+import java.util.Optional;
+
+/**
+ * Checks done in the client BEFORE sending anything. Only things that are about the
+ * form itself (empty fields, "repeat password"). Rules about what a good login or
+ * password is belong to the server, which is the only place that cannot be bypassed.
+ */
+public final class RegistrationValidator {
+
+    private RegistrationValidator() {
+    }
+
+    /** Returns an error message for the user, or empty if the form can be sent. */
+    public static Optional<String> validate(String login, String password, String confirmation) {
+        if (login == null || login.isBlank()) {
+            return Optional.of("Enter a login.");
+        }
+        if (password == null || password.isEmpty()) {
+            return Optional.of("Enter a password.");
+        }
+        if (!password.equals(confirmation)) {
+            return Optional.of("Passwords do not match.");
+        }
+        return Optional.empty();
+    }
+}
