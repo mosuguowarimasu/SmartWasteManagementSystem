@@ -9,22 +9,23 @@ import java.nio.file.Path;
 
 public class ServerMain {
 
-    static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException {
+
+        UserService userService = createUserService();
 
         if (args.length > 0 && args[0].equals("register")) {
-            runRegisterConsole();
+            new RegisterConsole(userService, System.in, System.out).run();
             return;
         }
 
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
-        HelloServer server = new HelloServer(port);
+        WmsServer server = new WmsServer(port, userService);
         server.start();
         System.out.println("WMS server started on port " + server.getPort());
     }
 
-    private static void runRegisterConsole() {
+    private static UserService createUserService() {
         Path usersFile = Path.of(System.getenv().getOrDefault("DATA_DIR", "data"), "users.csv");
-        UserService service = new UserService(new CsvUserRepository(usersFile), new PasswordHasher());
-        new RegisterConsole(service, System.in, System.out).run();
+        return new UserService(new CsvUserRepository(usersFile), new PasswordHasher());
     }
 }

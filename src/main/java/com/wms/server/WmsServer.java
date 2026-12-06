@@ -1,19 +1,21 @@
 package com.wms.server;
 
 import com.sun.net.httpserver.HttpServer;
+import com.wms.server.http.RegisterHandler;
+import com.wms.server.user.UserService;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
-public class HelloServer {
+public class WmsServer {
 
     public static final String GREETING = "Hello from server!";
 
     private final HttpServer server;
 
-    public HelloServer(int port) throws IOException {
+    public WmsServer(int port, UserService userService) throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/hello", exchange -> {
             if (!"GET".equals(exchange.getRequestMethod())) {
@@ -28,6 +30,7 @@ public class HelloServer {
                 os.write(body);
             }
         });
+        server.createContext("/register", new RegisterHandler(userService));
     }
 
     public void start() {
