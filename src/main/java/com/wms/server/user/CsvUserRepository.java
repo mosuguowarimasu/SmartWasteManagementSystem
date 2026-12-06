@@ -17,6 +17,8 @@ public class CsvUserRepository implements UserRepository {
 
     private final Path file;
 
+    //constructor checks if there is a csv file
+
     public CsvUserRepository(Path file) {
         this.file = file;
         try {
@@ -28,11 +30,12 @@ public class CsvUserRepository implements UserRepository {
                 Files.writeString(file, HEADER + "\n", StandardCharsets.UTF_8);
             }
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot initialise user storage: " + file, e);
+            throw new UncheckedIOException("Cannot initialise csv: " + file, e);
         }
     }
 
     @Override
+    //synchronised to avoid registrations with identical names
     public synchronized Optional<User> findByLogin(String login) {
         try {
             List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
@@ -53,7 +56,8 @@ public class CsvUserRepository implements UserRepository {
     }
 
     @Override
-    public synchronized void save(User user) {
+    //synchronised to avoid registrations with identical names
+    public synchronized void save(User user) { //synchronised to prevent
         String login = user.login();
         if (login.contains(",") || login.contains("\n") || login.contains("\r")) {
             throw new IllegalArgumentException("Login contains characters that break the CSV format.");

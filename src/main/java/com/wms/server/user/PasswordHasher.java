@@ -24,7 +24,7 @@ public class PasswordHasher {
         byte[] salt = new byte[SALT_LENGTH];
         random.nextBytes(salt);
         return salt;
-    }
+    } //saved with hash to the csv
 
     public byte[] hash(String password, byte[] salt) {
         Argon2Parameters params = new Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
