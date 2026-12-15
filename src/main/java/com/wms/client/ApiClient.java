@@ -45,6 +45,11 @@ public class ApiClient {
         return LoginResult.failure(extractMessage(response));
     }
 
+    /** tells the server to forget the token, then forgets it here too */
+    public void logout() throws IOException, InterruptedException {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
     /** Turns the object into JSON and sends it as the body of a POST request. */
     private HttpResponse<String> postJson(String path, Object body) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(path))

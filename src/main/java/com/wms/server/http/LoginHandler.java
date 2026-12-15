@@ -60,7 +60,8 @@ public class LoginHandler implements HttpHandler {
 
             try {
                 User user = userService.login(request.login(), request.password());
-                sendJson(exchange, 200, new LoginResponse(user.login(), user.role().name(), null));
+                String token = sessions.create(user); // only after password was checked
+                sendJson(exchange, 200, new LoginResponse(user.login(), user.role().name(), token));
             } catch (AuthException e) {
                 int status = e.getReason() == AuthException.Reason.INVALID_CREDENTIALS ? 401 : 400;
                 sendJson(exchange, status, new MessageResponse(e.getMessage()));
