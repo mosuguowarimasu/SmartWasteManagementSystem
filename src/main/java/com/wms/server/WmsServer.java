@@ -1,7 +1,9 @@
 package com.wms.server;
 
 import com.sun.net.httpserver.HttpServer;
+import com.wms.server.user.SessionStore;
 import com.wms.server.http.LoginHandler;
+import com.wms.server.http.LogoutHandler;
 import com.wms.server.http.RegisterHandler;
 import com.wms.server.user.UserService;
 
@@ -13,9 +15,11 @@ public class WmsServer {
     private final HttpServer server;
 
     public WmsServer(int port, UserService userService) throws IOException {
+        SessionStore sessions = new SessionStore();
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/register", new RegisterHandler(userService));
-        server.createContext("/login", new LoginHandler(userService));
+        server.createContext("/login", new LoginHandler(userService, sessions));
+        server.createContext("/logout", new LogoutHandler(sessions));
     }
 
     public void start() {

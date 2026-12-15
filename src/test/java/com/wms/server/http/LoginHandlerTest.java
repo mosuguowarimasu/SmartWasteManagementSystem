@@ -2,6 +2,7 @@ package com.wms.server.http;
 
 import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
+import com.wms.server.user.SessionStore;
 import com.wms.server.user.CsvUserRepository;
 import com.wms.server.user.PasswordHasher;
 import com.wms.server.user.UserService;
@@ -19,12 +20,15 @@ class LoginHandlerTest extends HttpHandlerTestBase {
     @TempDir
     Path tempDir;
 
+    private SessionStore sessions;
+
     @BeforeEach
     void setUp() throws Exception {
         UserService service = new UserService(
                 new CsvUserRepository(tempDir.resolve("users.csv")), new PasswordHasher());
         service.register("alex", "passw1234");
-        startServer("/login", new LoginHandler(service));
+        sessions = new SessionStore();
+        startServer("/login", new LoginHandler(service, sessions));
     }
 
     private String json(String login, String password) {
@@ -42,6 +46,23 @@ class LoginHandlerTest extends HttpHandlerTestBase {
         LoginResponse body = gson.fromJson(response.body(), LoginResponse.class);
         assertEquals("alex", body.login());
         assertEquals("USER", body.role());
+    }
+
+    @Test
+    void validCredentialsGiveTokenOfThisUser() throws Exception {
+        HttpResponse<String> response = post(json("alex", "passw1234"));
+
+        String token = gson.fromJson(response.body(), LoginResponse.class).token();
+        assertNotNull(token);
+        assertEquals("alex", sessions.find(token).orElseThrow().login());
+    }
+
+    @Test
+    void everyLoginGivesNewToken() throws Exception {
+        String first = gson.fromJson(post(json("alex", "passw1234")).body(), LoginResponse.class).token();
+        String second = gson.fromJson(post(json("alex", "passw1234")).body(), LoginResponse.class).token();
+
+        assertNotEquals(first, second);
     }
 
     @Test
@@ -68,6 +89,13 @@ class LoginHandlerTest extends HttpHandlerTestBase {
     @Test
     void wrongPassword401() throws Exception {
         assertEquals(401, post(json("alex", "wrongpass1")).statusCode());
+    }
+
+    @Test
+    void failedLoginGivesNoToken() throws Exception {
+        HttpResponse<String> response = post(json("alex", "wrongpass1"));
+
+        assertFalse(response.body().contains("token"));
     }
 
     @Test
