@@ -157,4 +157,12 @@ class ApiClientTest {
 
         assertThrows(ApiException.class, () -> api.getBins());
     }
+
+    @Test
+    void getBinsInvalidBinGivesApiException() throws Exception {
+        api.login("alex", "passw1234");
+        binsAnswer = "[{\"id\":\"N03\",\"location\":\"Nexus\",\"condition\":\"GOOD\",\"fillPercent\":150,\"x\":0,\"y\":0}]";
+
+        assertThrows(ApiException.class, () -> api.getBins());
+    }
 }

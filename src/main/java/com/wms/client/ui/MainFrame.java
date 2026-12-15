@@ -27,7 +27,7 @@ public class MainFrame extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         loginPanel = new LoginPanel(api, this::onLoggedIn, () -> showScreen(REGISTER));
-        menuPanel = new MenuPanel(this::onLoggedOut);
+        menuPanel = new MenuPanel(api, this::onLoggedOut);
 
         root.add(loginPanel, LOGIN);
         root.add(new RegisterPanel(api, () -> showScreen(LOGIN)), REGISTER);
@@ -39,7 +39,7 @@ public class MainFrame extends JFrame {
     }
 
     private void onLoggedIn(LoginResult result) {
-        menuPanel.setUser(result.login());
+        menuPanel.setUser(result.login(), result.role());
         showScreen(MENU);
     }
 
