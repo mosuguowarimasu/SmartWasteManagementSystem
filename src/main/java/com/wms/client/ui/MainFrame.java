@@ -15,6 +15,7 @@ public class MainFrame extends JFrame {
     private static final String REGISTER = "register";
     private static final String MENU = "menu";
 
+    private final ApiClient api;
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
     private final LoginPanel loginPanel;
@@ -22,6 +23,7 @@ public class MainFrame extends JFrame {
 
     public MainFrame(ApiClient api) {
         super("WMS Client");
+        this.api = api;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         loginPanel = new LoginPanel(api, this::onLoggedIn, () -> showScreen(REGISTER));
@@ -42,6 +44,14 @@ public class MainFrame extends JFrame {
     }
 
     private void onLoggedOut() {
+        // tell the server in the background, the user doesnt need to wait for it
+        Thread.ofVirtual().start(() -> {
+            try {
+                api.logout();
+            } catch (Exception ignored) {
+                // server is down: token is already forgotten here and expires on the server anyway
+            }
+        });
         loginPanel.reset();
         showScreen(LOGIN);
     }

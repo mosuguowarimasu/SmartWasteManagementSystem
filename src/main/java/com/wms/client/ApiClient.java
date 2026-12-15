@@ -23,6 +23,8 @@ public class ApiClient {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     private final Gson gson = new Gson();
     private final URI baseUri;
+    // set by login, cleared by logout. volatile: written in a background thread, read in others
+    private volatile String token;
 
     public ApiClient(String baseUrl) {
         this.baseUri = URI.create(baseUrl);
@@ -38,6 +40,7 @@ public class ApiClient {
         if (response.statusCode() == 200) {
             LoginResponse body = parseLoginResponse(response.body());
             if (body != null) {
+                token = body.token(); // ui never sees it, every next request takes it from here
                 return LoginResult.success(body.login(), body.role());
             }
             return LoginResult.failure("Unexpected response from server.");
@@ -47,7 +50,17 @@ public class ApiClient {
 
     /** tells the server to forget the token, then forgets it here too */
     public void logout() throws IOException, InterruptedException {
-        throw new UnsupportedOperationException("not implemented");
+        String current = token;
+        if (current == null) {
+            return; // not logged in, nothing to tell the server
+        }
+        token = null; // forget it even if the request below fails
+        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("/logout"))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Authorization", "Bearer " + current)
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     /** Turns the object into JSON and sends it as the body of a POST request. */
@@ -63,7 +76,7 @@ public class ApiClient {
     private LoginResponse parseLoginResponse(String json) {
         try {
             LoginResponse body = gson.fromJson(json, LoginResponse.class);
-            return (body != null && body.login() != null && body.role() != null) ? body : null;
+            return (body != null && body.login() != null && body.role() != null && body.token() != null) ? body : null;
         } catch (JsonParseException e) {
             return null;
         }
