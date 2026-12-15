@@ -2,6 +2,7 @@ package com.wms.client;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.wms.common.Bin;
 import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
 import com.wms.common.MessageResponse;
@@ -13,6 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 
 
 public class ApiClient {
@@ -46,6 +48,11 @@ public class ApiClient {
             return LoginResult.failure("Unexpected response from server.");
         }
         return LoginResult.failure(extractMessage(response));
+    }
+
+    /** all bins, only works for collector and staff */
+    public List<Bin> getBins() throws IOException, InterruptedException, ApiException {
+        throw new UnsupportedOperationException("not implemented");
     }
 
     /** tells the server to forget the token, then forgets it here too */
