@@ -6,7 +6,7 @@ import javax.swing.*;
 
 public class ClientMain {
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         String serverUrl = args.length > 0
                 ? args[0]
                 : System.getenv().getOrDefault("SERVER_URL", "http://localhost:8080");
