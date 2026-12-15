@@ -1,7 +1,8 @@
 package com.wms.server.user;
 
-import com.wms.server.user.RegistrationException.Reason;
+import com.wms.server.user.AuthException.Reason;
 
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 
@@ -18,14 +19,15 @@ public class UserService {
         this.repository = repository;
         this.hasher = hasher;
     }
+    public User login(String login, String password) throws AuthException {
+        throw new UnsupportedOperationException("login is not implemented yet");
+    }
 
-
-    public synchronized User register(String login, String password) throws RegistrationException {
-        validateLogin(login);
+    public synchronized User register(String login, String password) throws AuthException {
         validatePassword(password);
 
         if (repository.findByLogin(login).isPresent()) {
-            throw new RegistrationException(Reason.LOGIN_TAKEN, "Login is already taken.");
+            throw new AuthException(Reason.LOGIN_TAKEN, "Login is already taken.");
         }
 
         byte[] salt = hasher.generateSalt();
@@ -35,16 +37,10 @@ public class UserService {
         return user;
     }
 
-    private void validateLogin(String login) throws RegistrationException {
-        if (login == null || !LOGIN_PATTERN.matcher(login).matches()) {
-            throw new RegistrationException(Reason.INVALID_LOGIN,
-                    "Login must be 3-16 characters: letters, digits, '_', '.' or '-'.");
-        }
-    }
 
-    private void validatePassword(String password) throws RegistrationException {
+    private void validatePassword(String password) throws AuthException {
         if (password == null || password.length() < MIN_PASSWORD_LEN || password.length() > MAX_PASSWORD_LEN) {
-            throw new RegistrationException(Reason.INVALID_PASSWORD,
+            throw new AuthException(Reason.INVALID_PASSWORD,
                     "Password must be " + MIN_PASSWORD_LEN + "-" + MAX_PASSWORD_LEN + " characters long.");
         }
     }

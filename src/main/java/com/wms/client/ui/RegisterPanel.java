@@ -2,7 +2,7 @@ package com.wms.client.ui;
 
 import com.wms.client.ApiClient;
 import com.wms.client.ApiResult;
-import com.wms.client.RegistrationValidator;
+import com.wms.client.FormValidator;
 
 import javax.swing.JButton;
 import javax.swing.JPanel;
@@ -60,7 +60,7 @@ public class RegisterPanel extends JPanel {
         String password = readAndWipe(passwordField);
         String confirmation = readAndWipe(confirmField);
 
-        Optional<String> formError = RegistrationValidator.validate(login, password, confirmation);
+        Optional<String> formError = FormValidator.validateRegistration(login, password, confirmation);
         if (formError.isPresent()) {
             Ui.showError(statusArea, formError.get());
             return;

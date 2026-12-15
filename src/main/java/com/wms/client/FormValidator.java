@@ -7,13 +7,13 @@ import java.util.Optional;
  * form itself (empty fields, "repeat password"). Rules about what a good login or
  * password is belong to the server, which is the only place that cannot be bypassed.
  */
-public final class RegistrationValidator {
+public final class FormValidator {
 
-    private RegistrationValidator() {
+    private FormValidator() {
     }
 
     /** Returns an error message for the user, or empty if the form can be sent. */
-    public static Optional<String> validate(String login, String password, String confirmation) {
+    public static Optional<String> validateRegistration(String login, String password, String confirmation) {
         if (login == null || login.isBlank()) {
             return Optional.of("Enter a login.");
         }
@@ -25,4 +25,8 @@ public final class RegistrationValidator {
         }
         return Optional.empty();
     }
+    public static Optional<String> validateLogin(String login, String password) {
+        throw new UnsupportedOperationException("validateLogin is not implemented yet");
+    }
 }
+
