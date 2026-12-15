@@ -8,6 +8,7 @@ import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
 import com.wms.common.MessageResponse;
 import com.wms.server.user.AuthException;
+import com.wms.server.user.SessionStore;
 import com.wms.server.user.User;
 import com.wms.server.user.UserService;
 
@@ -15,16 +16,19 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
+
 /** Handles POST /login: reads JSON, calls UserService, answers with a status code and JSON. */
 public class LoginHandler implements HttpHandler {
 
     private static final int MAX_BODY_BYTES = 4096;
 
     private final UserService userService;
+    private final SessionStore sessions;
     private final Gson gson = new Gson();
 
-    public LoginHandler(UserService userService) {
+    public LoginHandler(UserService userService, SessionStore sessions) {
         this.userService = userService;
+        this.sessions = sessions;
     }
 
     @Override
@@ -56,7 +60,7 @@ public class LoginHandler implements HttpHandler {
 
             try {
                 User user = userService.login(request.login(), request.password());
-                sendJson(exchange, 200, new LoginResponse(user.login(), user.role().name()));
+                sendJson(exchange, 200, new LoginResponse(user.login(), user.role().name(), null));
             } catch (AuthException e) {
                 int status = e.getReason() == AuthException.Reason.INVALID_CREDENTIALS ? 401 : 400;
                 sendJson(exchange, status, new MessageResponse(e.getMessage()));
