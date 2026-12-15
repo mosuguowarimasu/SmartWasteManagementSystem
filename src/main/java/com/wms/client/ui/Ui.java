@@ -22,6 +22,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.util.Arrays;
 
 /** Shared look of all screens (colors, fonts, factories), so panels contain only layout and logic. */
 
@@ -32,6 +33,8 @@ final class Ui {
     static final Color BUTTON = new Color(0x4AA3DF);
     static final Color BUTTON_PRESSED = new Color(0x3283BD);
     static final Color BUTTON_DISABLED = new Color(0xB5BDC4);
+    static final Color NEUTRAL = new Color(0x808080);
+    static final Color NEUTRAL_PRESSED = new Color(0x666666);
     static final Color ERROR = new Color(0xB00020);
     static final Color SUCCESS = new Color(0x1B7F3B);
     static final Color INFO = new Color(0x333333);
@@ -87,7 +90,25 @@ final class Ui {
         field.setPreferredSize(new Dimension(FORM_WIDTH, 32));
     }
 
+    /** Reads the password and immediately clears the field and the temporary char array. */
+    static String readAndWipe(JPasswordField field) {
+        char[] chars = field.getPassword();
+        String text = new String(chars);
+        Arrays.fill(chars, '\0');
+        field.setText("");
+        return text;
+    }
+
     static JButton primaryButton(String text) {
+        return filledButton(text, BUTTON, BUTTON_PRESSED);
+    }
+
+    /** Grey button for secondary actions (Log out). */
+    static JButton neutralButton(String text) {
+        return filledButton(text, NEUTRAL, NEUTRAL_PRESSED);
+    }
+
+    private static JButton filledButton(String text, Color normal, Color pressed) {
         JButton button = new JButton(text) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -96,9 +117,9 @@ final class Ui {
                 if (!isEnabled()) {
                     g2.setColor(BUTTON_DISABLED);
                 } else if (getModel().isPressed()) {
-                    g2.setColor(BUTTON_PRESSED);
+                    g2.setColor(pressed);
                 } else {
-                    g2.setColor(BUTTON);
+                    g2.setColor(normal);
                 }
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), ARC, ARC);
                 g2.dispose();

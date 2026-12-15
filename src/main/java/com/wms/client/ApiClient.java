@@ -2,6 +2,8 @@ package com.wms.client;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.wms.common.LoginRequest;
+import com.wms.common.LoginResponse;
 import com.wms.common.MessageResponse;
 import com.wms.common.RegisterRequest;
 
@@ -27,14 +29,39 @@ public class ApiClient {
     }
 
     public ApiResult register(String login, String password) throws IOException, InterruptedException {
-        String json = gson.toJson(new RegisterRequest(login, password));
-        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("/register"))
+        HttpResponse<String> response = postJson("/register", new RegisterRequest(login, password));
+        return new ApiResult(response.statusCode(), extractMessage(response));
+    }
+
+    public LoginResult login(String login, String password) throws IOException, InterruptedException {
+        HttpResponse<String> response = postJson("/login", new LoginRequest(login, password));
+        if (response.statusCode() == 200) {
+            LoginResponse body = parseLoginResponse(response.body());
+            if (body != null) {
+                return LoginResult.success(body.login(), body.role());
+            }
+            return LoginResult.failure("Unexpected response from server.");
+        }
+        return LoginResult.failure(extractMessage(response));
+    }
+
+    /** Turns the object into JSON and sends it as the body of a POST request. */
+    private HttpResponse<String> postJson(String path, Object body) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(path))
                 .timeout(REQUEST_TIMEOUT)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
                 .build();
-        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-        return new ApiResult(response.statusCode(), extractMessage(response));
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private LoginResponse parseLoginResponse(String json) {
+        try {
+            LoginResponse body = gson.fromJson(json, LoginResponse.class);
+            return (body != null && body.login() != null && body.role() != null) ? body : null;
+        } catch (JsonParseException e) {
+            return null;
+        }
     }
 
     private String extractMessage(HttpResponse<String> response) {

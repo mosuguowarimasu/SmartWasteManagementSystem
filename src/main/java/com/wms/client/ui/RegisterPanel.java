@@ -2,7 +2,7 @@ package com.wms.client.ui;
 
 import com.wms.client.ApiClient;
 import com.wms.client.ApiResult;
-import com.wms.client.RegistrationValidator;
+import com.wms.client.FormValidator;
 
 import javax.swing.JButton;
 import javax.swing.JPanel;
@@ -11,7 +11,6 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import java.awt.GridBagLayout;
-import java.util.Arrays;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
@@ -57,10 +56,10 @@ public class RegisterPanel extends JPanel {
         }
 
         String login = loginField.getText().trim();
-        String password = readAndWipe(passwordField);
-        String confirmation = readAndWipe(confirmField);
+        String password = Ui.readAndWipe(passwordField);
+        String confirmation = Ui.readAndWipe(confirmField);
 
-        Optional<String> formError = RegistrationValidator.validate(login, password, confirmation);
+        Optional<String> formError = FormValidator.validateRegistration(login, password, confirmation);
         if (formError.isPresent()) {
             Ui.showError(statusArea, formError.get());
             return;
@@ -69,7 +68,7 @@ public class RegisterPanel extends JPanel {
         registerButton.setEnabled(false);
         Ui.showInfo(statusArea, "Registering...");
 
-        // The network call can take seconds. Done on the Swing thread it would freeze the
+        // network call can take seconds. Done on the Swing thread it would freeze the
         // window, so it runs in a background thread and the result comes back to the Swing thread.
         new SwingWorker<ApiResult, Void>() {
             @Override
@@ -91,20 +90,11 @@ public class RegisterPanel extends JPanel {
                     Thread.currentThread().interrupt();
                     Ui.showError(statusArea, "Registration was interrupted.");
                 } catch (ExecutionException ex) {
-                    // doInBackground threw: almost always "server not reachable"
                     Ui.showError(statusArea, "Cannot reach the server. Is it running?");
                 } finally {
                     registerButton.setEnabled(true);
                 }
             }
         }.execute();
-    }
-
-    private static String readAndWipe(JPasswordField field) {
-        char[] chars = field.getPassword();
-        String text = new String(chars);
-        Arrays.fill(chars, '\0');
-        field.setText("");
-        return text;
     }
 }

@@ -1,17 +1,21 @@
 package com.wms.server.user;
 
 
-public class RegistrationException extends Exception {
+public class AuthException extends Exception {
 
     public enum Reason {
+        // registration
         INVALID_LOGIN,
         INVALID_PASSWORD,
-        LOGIN_TAKEN
+        LOGIN_TAKEN,
+        // login
+        MISSING_CREDENTIALS,
+        INVALID_CREDENTIALS
     }
 
     private final Reason reason;
 
-    public RegistrationException(Reason reason, String message) {
+    public AuthException(Reason reason, String message) {
         super(message);
         this.reason = reason;
     }

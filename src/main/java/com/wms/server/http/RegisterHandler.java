@@ -6,7 +6,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.wms.common.MessageResponse;
 import com.wms.common.RegisterRequest;
-import com.wms.server.user.RegistrationException;
+import com.wms.server.user.AuthException;
 import com.wms.server.user.User;
 import com.wms.server.user.UserService;
 
@@ -58,15 +58,10 @@ public class RegisterHandler implements HttpHandler {
             try {
                 User user = userService.register(request.login(), request.password());
                 sendJson(exchange, 201, "User '" + user.login() + "' registered.");
-            } catch (RegistrationException e) {
-                int status = switch (e.getReason()) {
-                    case LOGIN_TAKEN -> 409;
-                    case INVALID_LOGIN, INVALID_PASSWORD -> 400;
-                };
+            } catch (AuthException e) {
+                int status = e.getReason() == AuthException.Reason.LOGIN_TAKEN ? 409 : 400;
                 sendJson(exchange, status, e.getMessage());
             } catch (RuntimeException e) {
-                // Our own bug or a storage problem. Details go to the server log only,
-                // the client gets a generic message.
                 e.printStackTrace();
                 sendJson(exchange, 500, "Internal server error.");
             }

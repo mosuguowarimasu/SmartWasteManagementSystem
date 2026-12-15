@@ -2,7 +2,7 @@ package com.wms.client;
 
 import com.wms.client.ui.MainFrame;
 
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 
 public class ClientMain {
 
@@ -12,7 +12,6 @@ public class ClientMain {
                 : System.getenv().getOrDefault("SERVER_URL", "http://localhost:8080");
         ApiClient api = new ApiClient(serverUrl);
 
-        // Swing windows must be created on the Event Dispatch Thread.
         SwingUtilities.invokeLater(() -> new MainFrame(api).setVisible(true));
     }
 }
