@@ -223,7 +223,7 @@ public class ManageBinsPanel extends JPanel {
         }
         int x = Integer.parseInt(xField.getText().trim()); // safe, the validator checked it
         int y = Integer.parseInt(yField.getText().trim());
-        int floor = (Integer) floorBox.getSelectedItem(); // list has only valid floors, never empty
+        int floor = Bin.MIN_FLOOR + floorBox.getSelectedIndex(); // items go 1, 2, 3 in order, one is always selected
 
         setBusy(true);
         Ui.showInfo(formStatus, "Adding...");
