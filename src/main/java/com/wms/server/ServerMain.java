@@ -2,6 +2,7 @@ package com.wms.server;
 
 import com.wms.server.bin.BinRepository;
 import com.wms.server.bin.CsvBinRepository;
+import com.wms.server.user.AuthException;
 import com.wms.server.user.CsvUserRepository;
 import com.wms.server.user.PasswordHasher;
 import com.wms.server.user.UserService;
@@ -15,18 +16,33 @@ public class ServerMain {
 
     // file in src/main/resources, goes inside the jar, so docker gets it too
     private static final String BINS_SEED = "/bins-seed.csv";
+    // prototype only: known staff account so staff screens can be tried right away
+    private static final String DEFAULT_STAFF_LOGIN = "staff";
+    private static final String DEFAULT_STAFF_PASSWORD = "staff1234";
 
     public static void main(String[] args) throws IOException {
         Path dataDir = Path.of(System.getenv().getOrDefault("DATA_DIR", "data"));
 
         UserService userService = new UserService(
                 new CsvUserRepository(dataDir.resolve("users.csv")), new PasswordHasher());
+        createDefaultStaff(userService);
         BinRepository bins = createBinRepository(dataDir.resolve("bins.csv"));
 
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         WmsServer server = new WmsServer(port, userService, bins);
         server.start();
         System.out.println("WMS server started on port " + server.getPort());
+    }
+
+    private static void createDefaultStaff(UserService userService) {
+        try {
+            if (userService.createStaffIfMissing(DEFAULT_STAFF_LOGIN, DEFAULT_STAFF_PASSWORD)) {
+                System.out.println("Default staff account created, login: " + DEFAULT_STAFF_LOGIN);
+            }
+        } catch (AuthException e) {
+            // only if someone breaks the constants above
+            throw new IllegalStateException("Default staff account is invalid: " + e.getMessage(), e);
+        }
     }
 
     /** first start: data/ is empty (it is in .gitignore), so copy starting bins from the seed */

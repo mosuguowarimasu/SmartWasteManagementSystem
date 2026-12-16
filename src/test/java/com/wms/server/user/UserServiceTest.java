@@ -95,6 +95,40 @@ class UserServiceTest {
         assertEquals(1, repository.size());
     }
 
+    // ================= default staff =================
+
+    @Test
+    void createsStaffWhenLoginIsFree() throws Exception {
+        assertTrue(service.createStaffIfMissing("staff", "staff1234"));
+
+        assertEquals(Role.STAFF, repository.findByLogin("staff").orElseThrow().role());
+    }
+
+    @Test
+    void createdStaffCanLogIn() throws Exception {
+        service.createStaffIfMissing("staff", "staff1234");
+
+        assertEquals(Role.STAFF, service.login("staff", "staff1234").role());
+    }
+
+    @Test
+    void existingLoginIsNotChanged() throws Exception {
+        service.register("staff", "userpass123"); // somebody took the name before
+
+        assertFalse(service.createStaffIfMissing("staff", "staff1234"));
+
+        assertEquals(Role.USER, repository.findByLogin("staff").orElseThrow().role());
+        assertEquals(1, repository.size());
+    }
+
+    @Test
+    void secondStartDoesNotAddAnotherStaff() throws Exception {
+        service.createStaffIfMissing("staff", "staff1234");
+
+        assertFalse(service.createStaffIfMissing("staff", "staff1234"));
+        assertEquals(1, repository.size());
+    }
+
     // ================= login =================
 
     @Nested
