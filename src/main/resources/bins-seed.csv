@@ -1,0 +1,19 @@
+id,location,condition,fillPercent,floor,x,y
+B101,Office 1.01,GOOD,35,1,2,11
+B102,Office 1.02,GOOD,72,1,8,11
+B103,Cafe,GOOD,91,1,14,11
+B104,Toilets floor 1,GOOD,20,1,20,11
+B105,Corridor floor 1,GOOD,55,1,1,8
+B106,Reception Main Hall,GOOD,84,1,19,2
+B201,Lecture Hall 2.01,GOOD,95,2,6,11
+B202,Lecture Hall 2.02,GOOD,66,2,17,11
+B203,Corridor floor 2,DAMAGED,10,2,1,8
+B204,Office 2.03,GOOD,30,2,10,1
+B205,Office 2.04,GOOD,15,2,15,1
+B206,Toilets floor 2,GOOD,45,2,22,1
+B301,Computer Lab 3.01,GOOD,40,3,6,11
+B302,Computer Lab 3.02,GOOD,12,3,17,11
+B303,Corridor floor 3,GOOD,25,3,1,8
+B304,Group Study 3.03,GOOD,78,3,10,1
+B305,Group Study 3.04,MISSING,0,3,15,1
+B306,Toilets floor 3,GOOD,50,3,22,1
