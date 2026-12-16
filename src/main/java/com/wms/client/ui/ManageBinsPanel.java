@@ -224,7 +224,7 @@ public class ManageBinsPanel extends JPanel {
         new SwingWorker<String, Void>() {
             @Override
             protected String doInBackground() throws Exception {
-                return api.addBin(id, location, x, y);
+                return api.addBin(id, location, 1, x, y); // todo floor field in the form
             }
 
             @Override

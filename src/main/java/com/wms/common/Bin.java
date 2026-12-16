@@ -2,10 +2,14 @@ package com.wms.common;
 
 /**
  * one collection point
- * x, y = metres on a simple campus plan.
+ * floor = 1-3, x, y = metres on the plan of that floor, (0,0) is the bottom-left corner.
  * shared by server and client, travels as json
  */
-public record Bin(String id, String location, BinCondition condition, int fillPercent, int x, int y) {
+public record Bin(String id, String location, BinCondition condition, int fillPercent, int floor, int x, int y) {
+
+    // building has 3 floors, see floorplans in the report
+    public static final int MIN_FLOOR = 1;
+    public static final int MAX_FLOOR = 3;
 
     // runs on every new Bin, also when gson reads one from json
     public Bin {

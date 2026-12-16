@@ -107,7 +107,8 @@ public class BinsHandler implements HttpHandler {
         String id = request.id().trim();
         try {
             // new bin is empty and fine, the sensors change it later
-            Bin bin = new Bin(id, request.location().trim(), BinCondition.GOOD, 0, request.x(), request.y());
+            Bin bin = new Bin(id, request.location().trim(), BinCondition.GOOD, 0,
+                    request.floor(), request.x(), request.y());
             if (bins.add(bin)) {
                 HttpJson.send(exchange, 201, new MessageResponse("Bin " + id + " added."));
             } else {
