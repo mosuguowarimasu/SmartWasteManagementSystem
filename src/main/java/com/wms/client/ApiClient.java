@@ -2,6 +2,7 @@ package com.wms.client;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.wms.common.Bin;
 import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
 import com.wms.common.MessageResponse;
@@ -13,6 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 
 
 public class ApiClient {
@@ -48,6 +50,21 @@ public class ApiClient {
         return LoginResult.failure(extractMessage(response));
     }
 
+    /** all bins, only works for collector and staff */
+    public List<Bin> getBins() throws IOException, InterruptedException, ApiException {
+        HttpResponse<String> response = getJson("/bins");
+        if (response.statusCode() != 200) {
+            throw new ApiException(response.statusCode(), extractMessage(response));
+        }
+        try {
+            // json array -> java array -> list. Bin checks its own fields while being built
+            Bin[] bins = gson.fromJson(response.body(), Bin[].class);
+            return bins == null ? List.of() : List.of(bins);
+        } catch (RuntimeException e) { // gson wraps errors from the Bin constructor in a plain RuntimeException
+            throw new ApiException(response.statusCode(), "Unexpected response from server.");
+        }
+    }
+
     /** tells the server to forget the token, then forgets it here too */
     public void logout() throws IOException, InterruptedException {
         String current = token;
@@ -61,6 +78,18 @@ public class ApiClient {
                 .POST(HttpRequest.BodyPublishers.noBody())
                 .build();
         http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** GET with the session token, for endpoints that need a logged in user */
+    private HttpResponse<String> getJson(String path) throws IOException, InterruptedException {
+        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve(path))
+                .timeout(REQUEST_TIMEOUT)
+                .GET();
+        String current = token;
+        if (current != null) {
+            request.header("Authorization", "Bearer " + current);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     /** Turns the object into JSON and sends it as the body of a POST request. */

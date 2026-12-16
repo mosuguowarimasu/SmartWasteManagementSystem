@@ -1,60 +1,125 @@
 package com.wms.client.ui;
 
+import com.wms.client.ApiClient;
+
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Font;
+import java.util.ArrayList;
+import java.util.List;
 
-/** Main screen of a logged-in user: menu on the left, welcome text on the right. */
+/** main screen of a logged-in user: menu for their role on the left, chosen screen on the right */
 public class MenuPanel extends JPanel {
 
-    private final JLabel welcomeLabel = new JLabel();
+    // role names as the server sends them
+    private static final String COLLECTOR = "COLLECTOR";
+    private static final String STAFF = "STAFF";
 
-    public MenuPanel(Runnable onLogout) {
+    private static final String EMPTY_SCREEN = "empty";
+    private static final String BINS_INFO_SCREEN = "binsInfo";
+
+    private final JLabel welcomeLabel = new JLabel();
+    private final JPanel menu = Ui.formColumn();
+    private final List<JButton> menuButtons = new ArrayList<>();
+    private final JButton logoutButton = Ui.neutralButton("Log out");
+    private final CardLayout screens = new CardLayout();
+    private final JPanel screenArea = new JPanel(screens);
+    private final BinsInfoPanel binsInfoPanel;
+
+    public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
         setLayout(new BorderLayout());
         setBorder(new EmptyBorder(16, 16, 16, 16));
-
-        // Features are not implemented yet, so these buttons are visible but disabled.
-        JButton reportButton = disabledFeature("Report bin");
-        JButton nearestButton = disabledFeature("Nearest bin");
-        JButton tipsButton = disabledFeature("Tips");
-        JButton logoutButton = Ui.neutralButton("Log out");
-
-        JPanel menu = Ui.formColumn();
-        Ui.addRow(menu, Ui.banner("Smart Waste Management"), 0, false);
-        Ui.addRow(menu, reportButton, 24, false);
-        Ui.addRow(menu, nearestButton, 12, false);
-        Ui.addRow(menu, tipsButton, 12, false);
-        Ui.addRow(menu, logoutButton, 60, true);
 
         welcomeLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
         // text comes from the server. by default a JLabel renders text starting with
         // "<html>" as HTML; this property switches that off so it is always shown as plain text.
         welcomeLabel.putClientProperty("html.disable", Boolean.TRUE);
-        welcomeLabel.setBorder(new EmptyBorder(8, 32, 0, 0));
-        welcomeLabel.setVerticalAlignment(JLabel.TOP);
+        welcomeLabel.setBorder(new EmptyBorder(8, 0, 8, 0));
+
+        binsInfoPanel = new BinsInfoPanel(api);
+        JPanel empty = new JPanel();
+        empty.setOpaque(false);
+        screenArea.setOpaque(false);
+        screenArea.add(empty, EMPTY_SCREEN);
+        screenArea.add(binsInfoPanel, BINS_INFO_SCREEN);
+
+        JPanel right = new JPanel(new BorderLayout());
+        right.setOpaque(false);
+        right.setBorder(new EmptyBorder(0, 32, 0, 0));
+        right.add(welcomeLabel, BorderLayout.NORTH);
+        right.add(screenArea, BorderLayout.CENTER);
 
         JPanel menuWrapper = new JPanel(new BorderLayout());
         menuWrapper.setOpaque(false);
         menuWrapper.add(menu, BorderLayout.NORTH); // keeps the menu at the top-left
 
         add(menuWrapper, BorderLayout.WEST);
-        add(welcomeLabel, BorderLayout.CENTER);
+        add(right, BorderLayout.CENTER);
 
-        logoutButton.addActionListener(e -> onLogout.run());
+        logoutButton.addActionListener(e -> {
+            binsInfoPanel.clear();
+            onLogout.run();
+        });
     }
 
-    public void setUser(String login) {
-        welcomeLabel.setText("Welcome, " + login);
+    public void setUser(String login, String role) {
+        welcomeLabel.setText("Welcome, " + login + "!");
+        buildMenu(role);
+        screens.show(screenArea, EMPTY_SCREEN);
     }
 
-    private static JButton disabledFeature(String text) {
+    /** menu items per role, same as in the hi-fi prototypes */
+    private void buildMenu(String role) {
+        menu.removeAll();
+        menuButtons.clear();
+        Ui.addRow(menu, Ui.banner("Smart Waste Management"), 0, false);
+
+        if (COLLECTOR.equals(role)) {
+            JButton binsInfo = addItem("Bins info");
+            binsInfo.addActionListener(e -> {
+                select(binsInfo);
+                screens.show(screenArea, BINS_INFO_SCREEN);
+                binsInfoPanel.refresh();
+            });
+            addNotImplemented("Find optimal route");
+        } else if (STAFF.equals(role)) {
+            addNotImplemented("Manage bins");
+            addNotImplemented("Report alerts");
+            addNotImplemented("Permissions");
+        }
+        // everyone has these
+        addNotImplemented("Report bin");
+        addNotImplemented("Nearest bin");
+        addNotImplemented("Tips");
+
+        Ui.addRow(menu, logoutButton, 60, true);
+        menu.revalidate(); // menu changed after the window was shown, so lay it out again
+        menu.repaint();
+    }
+
+    private JButton addItem(String text) {
         JButton button = Ui.primaryButton(text);
+        Ui.addRow(menu, button, menuButtons.isEmpty() ? 24 : 12, false);
+        menuButtons.add(button);
+        return button;
+    }
+
+    // features that are not implemented yet: visible but disabled
+    private void addNotImplemented(String text) {
+        JButton button = addItem(text);
         button.setEnabled(false);
         button.setToolTipText("Not implemented yet");
-        return button;
+    }
+
+    /** highlights the chosen item like in the prototype */
+    private void select(JButton chosen) {
+        for (JButton button : menuButtons) {
+            button.setSelected(button == chosen);
+        }
     }
 }

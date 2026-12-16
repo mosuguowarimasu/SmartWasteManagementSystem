@@ -33,6 +33,7 @@ final class Ui {
     static final Color BUTTON = new Color(0x4AA3DF);
     static final Color BUTTON_PRESSED = new Color(0x3283BD);
     static final Color BUTTON_DISABLED = new Color(0xB5BDC4);
+    static final Color BUTTON_SELECTED = new Color(0xC8C656); // chosen menu item, as in the prototype
     static final Color NEUTRAL = new Color(0x808080);
     static final Color NEUTRAL_PRESSED = new Color(0x666666);
     static final Color ERROR = new Color(0xB00020);
@@ -116,6 +117,8 @@ final class Ui {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 if (!isEnabled()) {
                     g2.setColor(BUTTON_DISABLED);
+                } else if (isSelected()) {
+                    g2.setColor(BUTTON_SELECTED);
                 } else if (getModel().isPressed()) {
                     g2.setColor(pressed);
                 } else {
