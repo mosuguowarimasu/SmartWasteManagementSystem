@@ -18,6 +18,11 @@ class BinTableModel extends AbstractTableModel {
         fireTableDataChanged(); // tells the table to redraw
     }
 
+    /** row number of the model, not of the sorted view */
+    Bin binAt(int row) {
+        return bins.get(row);
+    }
+
     @Override
     public int getRowCount() {
         return bins.size();
