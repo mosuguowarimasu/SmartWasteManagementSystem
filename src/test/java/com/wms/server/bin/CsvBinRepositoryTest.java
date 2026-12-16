@@ -45,40 +45,40 @@ class CsvBinRepositoryTest {
     @Test
     void readsBinsFromExistingFile() throws Exception {
         writeFile(CsvBinRepository.HEADER,
-                "N03,Nexus,GOOD,34,10,20",
-                "B15,Kitchen_2,DAMAGED,89,150,40");
+                "N03,Nexus,GOOD,34,1,10,20",
+                "B15,Kitchen_2,DAMAGED,89,2,150,40");
 
         List<Bin> bins = new CsvBinRepository(file()).findAll();
 
         assertEquals(List.of(
-                new Bin("N03", "Nexus", BinCondition.GOOD, 34, 10, 20),
-                new Bin("B15", "Kitchen_2", BinCondition.DAMAGED, 89, 150, 40)), bins);
+                new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20),
+                new Bin("B15", "Kitchen_2", BinCondition.DAMAGED, 89, 2, 150, 40)), bins);
     }
 
     @Test
     void skipsBlankLines() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "", "N03,Nexus,GOOD,34,10,20", "  ");
+        writeFile(CsvBinRepository.HEADER, "", "N03,Nexus,GOOD,34,1,10,20", "  ");
 
         assertEquals(1, new CsvBinRepository(file()).findAll().size());
     }
 
     @Test
     void locationWithSpacesIsKept() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "O06,IT desk,GOOD,86,5,5");
+        writeFile(CsvBinRepository.HEADER, "O06,IT desk,GOOD,86,1,5,5");
 
         assertEquals("IT desk", new CsvBinRepository(file()).findAll().getFirst().location());
     }
 
     @Test
     void findByIdIgnoresCase() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,34,10,20");
+        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,34,1,10,20");
 
         assertEquals("Nexus", new CsvBinRepository(file()).findById("n03").orElseThrow().location());
     }
 
     @Test
     void findByUnknownIdIsEmpty() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,34,10,20");
+        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,34,1,10,20");
 
         assertTrue(new CsvBinRepository(file()).findById("X99").isEmpty());
     }
@@ -87,7 +87,7 @@ class CsvBinRepositoryTest {
 
     @Test
     void wrongNumberOfColumnsThrowsWithLineNumber() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,34,10,20", "B15,Kitchen,GOOD,89");
+        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,34,1,10,20", "B15,Kitchen,GOOD,89");
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> new CsvBinRepository(file()).findAll());
@@ -96,21 +96,36 @@ class CsvBinRepositoryTest {
 
     @Test
     void unknownConditionThrows() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "N03,Nexus,BROKEN,34,10,20");
+        writeFile(CsvBinRepository.HEADER, "N03,Nexus,BROKEN,34,1,10,20");
 
         assertThrows(IllegalStateException.class, () -> new CsvBinRepository(file()).findAll());
     }
 
     @Test
     void notANumberThrows() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,full,10,20");
+        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,full,1,10,20");
 
         assertThrows(IllegalStateException.class, () -> new CsvBinRepository(file()).findAll());
     }
 
     @Test
     void fillOutOfRangeThrows() throws Exception {
-        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,150,10,20");
+        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,150,1,10,20");
+
+        assertThrows(IllegalStateException.class, () -> new CsvBinRepository(file()).findAll());
+    }
+
+    @Test
+    void oldFileWithoutFloorThrows() throws Exception {
+        // format before floors were added: id,location,condition,fillPercent,x,y
+        writeFile("id,location,condition,fillPercent,x,y", "N03,Nexus,GOOD,34,10,20");
+
+        assertThrows(IllegalStateException.class, () -> new CsvBinRepository(file()).findAll());
+    }
+
+    @Test
+    void floorOutOfRangeThrows() throws Exception {
+        writeFile(CsvBinRepository.HEADER, "N03,Nexus,GOOD,34,7,10,20");
 
         assertThrows(IllegalStateException.class, () -> new CsvBinRepository(file()).findAll());
     }
@@ -119,20 +134,20 @@ class CsvBinRepositoryTest {
 
     @Test
     void savedBinIsReadByNewRepository() {
-        new CsvBinRepository(file()).save(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 10, 20));
+        new CsvBinRepository(file()).save(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20));
 
         // new object = read from disk, not from memory
-        assertEquals(List.of(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 10, 20)),
+        assertEquals(List.of(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20)),
                 new CsvBinRepository(file()).findAll());
     }
 
     @Test
     void savingSameIdReplacesBin() {
         CsvBinRepository repo = new CsvBinRepository(file());
-        repo.save(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 10, 20));
-        repo.save(new Bin("N04", "Nexus_small", BinCondition.GOOD, 20, 12, 20));
+        repo.save(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20));
+        repo.save(new Bin("N04", "Nexus_small", BinCondition.GOOD, 20, 1, 12, 20));
 
-        repo.save(new Bin("N03", "Nexus", BinCondition.GOOD, 90, 10, 20));
+        repo.save(new Bin("N03", "Nexus", BinCondition.GOOD, 90, 1, 10, 20));
 
         assertEquals(2, repo.findAll().size());
         assertEquals(90, repo.findById("N03").orElseThrow().fillPercent());
@@ -140,11 +155,18 @@ class CsvBinRepositoryTest {
     }
 
     @Test
+    void floorIsSavedAndReadBack() {
+        new CsvBinRepository(file()).save(new Bin("B305", "Group Study 3.04", BinCondition.GOOD, 0, 3, 15, 1));
+
+        assertEquals(3, new CsvBinRepository(file()).findById("B305").orElseThrow().floor());
+    }
+
+    @Test
     void commaInLocationRejected() {
         CsvBinRepository repo = new CsvBinRepository(file());
 
         assertThrows(IllegalArgumentException.class,
-                () -> repo.save(new Bin("N03", "Nexus, floor 2", BinCondition.GOOD, 34, 10, 20)));
+                () -> repo.save(new Bin("N03", "Nexus, floor 2", BinCondition.GOOD, 34, 1, 10, 20)));
     }
 
     @Test
@@ -152,27 +174,27 @@ class CsvBinRepositoryTest {
         CsvBinRepository repo = new CsvBinRepository(file());
 
         assertThrows(IllegalArgumentException.class,
-                () -> repo.save(new Bin("N03\nX", "Nexus", BinCondition.GOOD, 34, 10, 20)));
+                () -> repo.save(new Bin("N03\nX", "Nexus", BinCondition.GOOD, 34, 1, 10, 20)));
     }
 
     // ---- adding ----
 
     @Test
     void addedBinIsReadByNewRepository() {
-        assertTrue(new CsvBinRepository(file()).add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20)));
+        assertTrue(new CsvBinRepository(file()).add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 1, 10, 20)));
 
-        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20)),
+        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 1, 10, 20)),
                 new CsvBinRepository(file()).findAll());
     }
 
     @Test
     void addingTakenIdReturnsFalseAndKeepsOldBin() {
         CsvBinRepository repo = new CsvBinRepository(file());
-        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 10, 20));
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 1, 10, 20));
 
-        assertFalse(repo.add(new Bin("n05", "Kitchen", BinCondition.GOOD, 0, 1, 1))); // other case = same id
+        assertFalse(repo.add(new Bin("n05", "Kitchen", BinCondition.GOOD, 0, 1, 1, 1))); // other case = same id
 
-        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 10, 20)), repo.findAll());
+        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 1, 10, 20)), repo.findAll());
     }
 
     @Test
@@ -180,7 +202,7 @@ class CsvBinRepositoryTest {
         CsvBinRepository repo = new CsvBinRepository(file());
 
         assertThrows(IllegalArgumentException.class,
-                () -> repo.add(new Bin("N05", "Nexus, floor 2", BinCondition.GOOD, 0, 10, 20)));
+                () -> repo.add(new Bin("N05", "Nexus, floor 2", BinCondition.GOOD, 0, 1, 10, 20)));
         assertTrue(repo.findAll().isEmpty());
     }
 
@@ -189,7 +211,7 @@ class CsvBinRepositoryTest {
     @Test
     void deletedBinIsGoneForNewRepository() {
         CsvBinRepository repo = new CsvBinRepository(file());
-        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 1, 10, 20));
 
         assertTrue(repo.delete("N05"));
 
@@ -199,7 +221,7 @@ class CsvBinRepositoryTest {
     @Test
     void deleteIgnoresCase() {
         CsvBinRepository repo = new CsvBinRepository(file());
-        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 1, 10, 20));
 
         assertTrue(repo.delete("n05"));
         assertTrue(repo.findById("N05").isEmpty());
@@ -208,7 +230,7 @@ class CsvBinRepositoryTest {
     @Test
     void deleteUnknownIdReturnsFalse() {
         CsvBinRepository repo = new CsvBinRepository(file());
-        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 1, 10, 20));
 
         assertFalse(repo.delete("X99"));
         assertEquals(1, repo.findAll().size());
@@ -217,9 +239,9 @@ class CsvBinRepositoryTest {
     @Test
     void deleteKeepsOtherBinsInOrder() {
         CsvBinRepository repo = new CsvBinRepository(file());
-        Bin first = new Bin("A01", "Atrium", BinCondition.GOOD, 0, 1, 1);
-        Bin middle = new Bin("B02", "Library", BinCondition.GOOD, 0, 2, 2);
-        Bin last = new Bin("C03", "Gym", BinCondition.GOOD, 0, 3, 3);
+        Bin first = new Bin("A01", "Atrium", BinCondition.GOOD, 0, 1, 1, 1);
+        Bin middle = new Bin("B02", "Library", BinCondition.GOOD, 0, 1, 2, 2);
+        Bin last = new Bin("C03", "Gym", BinCondition.GOOD, 0, 1, 3, 3);
         repo.add(first);
         repo.add(middle);
         repo.add(last);

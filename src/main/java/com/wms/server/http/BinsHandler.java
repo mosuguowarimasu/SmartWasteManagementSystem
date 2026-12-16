@@ -107,7 +107,8 @@ public class BinsHandler implements HttpHandler {
         String id = request.id().trim();
         try {
             // new bin is empty and fine, the sensors change it later
-            Bin bin = new Bin(id, request.location().trim(), BinCondition.GOOD, 0, request.x(), request.y());
+            Bin bin = new Bin(id, request.location().trim(), BinCondition.GOOD, 0,
+                    request.floor(), request.x(), request.y());
             if (bins.add(bin)) {
                 HttpJson.send(exchange, 201, new MessageResponse("Bin " + id + " added."));
             } else {
@@ -155,6 +156,12 @@ public class BinsHandler implements HttpHandler {
         }
         if (request.location().trim().length() > MAX_LOCATION_LENGTH) {
             return "Location must be at most " + MAX_LOCATION_LENGTH + " characters.";
+        }
+        if (request.floor() == null) {
+            return "Enter a floor.";
+        }
+        if (request.floor() < Bin.MIN_FLOOR || request.floor() > Bin.MAX_FLOOR) {
+            return "Floor must be between " + Bin.MIN_FLOOR + " and " + Bin.MAX_FLOOR + ".";
         }
         if (request.x() == null || request.y() == null) {
             return "Enter both coordinates.";

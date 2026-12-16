@@ -6,6 +6,7 @@ import com.wms.client.FormValidator;
 import com.wms.common.Bin;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -17,6 +18,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.List;
@@ -43,6 +45,7 @@ public class ManageBinsPanel extends JPanel {
     // add view
     private final JTextField idField = Ui.textField();
     private final JTextField locationField = Ui.textField();
+    private final JComboBox<Integer> floorBox = floorChoice();
     private final JTextField xField = Ui.textField();
     private final JTextField yField = Ui.textField();
     private final JTextArea formStatus = Ui.statusArea();
@@ -90,7 +93,7 @@ public class ManageBinsPanel extends JPanel {
         return view;
     }
 
-    // same fields as the "add bin" prototype, plus x and y for nearest bin and routes
+    // same fields as the "add bin" prototype, plus floor, x and y for nearest bin and routes
     private JPanel buildAddView() {
         JLabel title = new JLabel("Add bin:", SwingConstants.CENTER);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
@@ -101,9 +104,11 @@ public class ManageBinsPanel extends JPanel {
         Ui.addRow(form, idField, 4, false);
         Ui.addRow(form, Ui.fieldLabel("Location:"), 12, false);
         Ui.addRow(form, locationField, 4, false);
-        Ui.addRow(form, Ui.fieldLabel("X (metres on campus plan):"), 12, false);
+        Ui.addRow(form, Ui.fieldLabel("Floor:"), 12, false);
+        Ui.addRow(form, floorBox, 4, false);
+        Ui.addRow(form, Ui.fieldLabel("X (metres on floor plan):"), 12, false);
         Ui.addRow(form, xField, 4, false);
-        Ui.addRow(form, Ui.fieldLabel("Y (metres on campus plan):"), 12, false);
+        Ui.addRow(form, Ui.fieldLabel("Y (metres on floor plan):"), 12, false);
         Ui.addRow(form, yField, 4, false);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
@@ -218,13 +223,14 @@ public class ManageBinsPanel extends JPanel {
         }
         int x = Integer.parseInt(xField.getText().trim()); // safe, the validator checked it
         int y = Integer.parseInt(yField.getText().trim());
+        int floor = Bin.MIN_FLOOR + floorBox.getSelectedIndex(); // items go 1, 2, 3 in order, one is always selected
 
         setBusy(true);
         Ui.showInfo(formStatus, "Adding...");
         new SwingWorker<String, Void>() {
             @Override
             protected String doInBackground() throws Exception {
-                return api.addBin(id, location, x, y);
+                return api.addBin(id, location, floor, x, y);
             }
 
             @Override
@@ -253,13 +259,26 @@ public class ManageBinsPanel extends JPanel {
         refreshButton.setEnabled(!busy);
         addButton.setEnabled(!busy);
         backButton.setEnabled(!busy);
+        floorBox.setEnabled(!busy);
     }
 
     private void clearForm() {
         idField.setText("");
         locationField.setText("");
+        floorBox.setSelectedIndex(0);
         xField.setText("");
         yField.setText("");
+    }
+
+    // dropdown instead of a text field, so a wrong floor cant be typed at all
+    private static JComboBox<Integer> floorChoice() {
+        JComboBox<Integer> box = new JComboBox<>();
+        for (int floor = Bin.MIN_FLOOR; floor <= Bin.MAX_FLOOR; floor++) {
+            box.addItem(floor);
+        }
+        box.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        box.setPreferredSize(new Dimension(box.getPreferredSize().width, 32)); // same height as text fields
+        return box;
     }
 
     // ApiException = server answered with an error, anything else = no connection

@@ -69,11 +69,11 @@ public class ApiClient {
     }
 
     /** staff only. returns the server's message, throws ApiException if the server said no */
-    public String addBin(String id, String location, int x, int y)
+    public String addBin(String id, String location, int floor, int x, int y)
             throws IOException, InterruptedException, ApiException {
         HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/bins"))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(new AddBinRequest(id, location, x, y))));
+                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(new AddBinRequest(id, location, floor, x, y))));
         return messageOrThrow(sendWithToken(request));
     }
 

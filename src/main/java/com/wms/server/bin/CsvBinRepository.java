@@ -13,11 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** bins in a csv file: id,location,condition,fillPercent,x,y */
+/** bins in a csv file: id,location,condition,fillPercent,floor,x,y */
 public class CsvBinRepository implements BinRepository {
 
-    public static final String HEADER = "id,location,condition,fillPercent,x,y";
-    private static final int COLUMNS = 6;
+    public static final String HEADER = "id,location,condition,fillPercent,floor,x,y";
+    private static final int COLUMNS = 7;
 
     private final Path file;
 
@@ -113,6 +113,7 @@ public class CsvBinRepository implements BinRepository {
                     bin.location(),
                     bin.condition().name(),
                     String.valueOf(bin.fillPercent()),
+                    String.valueOf(bin.floor()),
                     String.valueOf(bin.x()),
                     String.valueOf(bin.y()))).append('\n');
         }
@@ -144,7 +145,8 @@ public class CsvBinRepository implements BinRepository {
                     BinCondition.valueOf(parts[2].trim()),
                     Integer.parseInt(parts[3].trim()),
                     Integer.parseInt(parts[4].trim()),
-                    Integer.parseInt(parts[5].trim()));
+                    Integer.parseInt(parts[5].trim()),
+                    Integer.parseInt(parts[6].trim()));
         } catch (IllegalArgumentException e) { // also catches bad numbers and unknown conditions
             throw new IllegalStateException("Corrupted bin file, line " + lineNumber + ": " + e.getMessage(), e);
         }

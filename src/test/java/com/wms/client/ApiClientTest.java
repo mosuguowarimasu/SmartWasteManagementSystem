@@ -45,7 +45,7 @@ class ApiClientTest {
             answer(exchange, 200, "{\"message\":\"Logged out.\"}");
         });
         binsStatus = 200;
-        binsAnswer = "[{\"id\":\"N03\",\"location\":\"Nexus\",\"condition\":\"GOOD\",\"fillPercent\":34,\"x\":10,\"y\":20}]";
+        binsAnswer = "[{\"id\":\"N03\",\"location\":\"Nexus\",\"condition\":\"GOOD\",\"fillPercent\":34,\"floor\":1,\"x\":10,\"y\":20}]";
         server.createContext("/bins", exchange -> {
             String header = exchange.getRequestHeaders().getFirst("Authorization");
             binsHeaders.add(header == null ? "none" : header);
@@ -123,7 +123,7 @@ class ApiClientTest {
 
         List<Bin> bins = api.getBins();
 
-        assertEquals(List.of(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 10, 20)), bins);
+        assertEquals(List.of(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20)), bins);
         assertEquals(List.of("Bearer abc123"), binsHeaders);
     }
 
@@ -168,7 +168,7 @@ class ApiClientTest {
     @Test
     void getBinsInvalidBinGivesApiException() throws Exception {
         api.login("alex", "passw1234");
-        binsAnswer = "[{\"id\":\"N03\",\"location\":\"Nexus\",\"condition\":\"GOOD\",\"fillPercent\":150,\"x\":0,\"y\":0}]";
+        binsAnswer = "[{\"id\":\"N03\",\"location\":\"Nexus\",\"condition\":\"GOOD\",\"fillPercent\":150,\"floor\":1,\"x\":0,\"y\":0}]";
 
         assertThrows(ApiException.class, () -> api.getBins());
     }
@@ -181,11 +181,11 @@ class ApiClientTest {
         binsStatus = 201;
         binsAnswer = "{\"message\":\"Bin N05 added.\"}";
 
-        api.addBin("N05", "Nexus", 10, 20);
+        api.addBin("N05", "Nexus", 1, 10, 20);
 
         assertEquals(List.of("POST /bins"), binsRequests);
         assertEquals(List.of("Bearer abc123"), binsHeaders);
-        assertEquals(new AddBinRequest("N05", "Nexus", 10, 20),
+        assertEquals(new AddBinRequest("N05", "Nexus", 1, 10, 20),
                 new Gson().fromJson(binsBodies.getFirst(), AddBinRequest.class));
     }
 
@@ -195,7 +195,7 @@ class ApiClientTest {
         binsStatus = 201;
         binsAnswer = "{\"message\":\"Bin N05 added.\"}";
 
-        assertEquals("Bin N05 added.", api.addBin("N05", "Nexus", 10, 20));
+        assertEquals("Bin N05 added.", api.addBin("N05", "Nexus", 1, 10, 20));
     }
 
     @Test
@@ -204,7 +204,7 @@ class ApiClientTest {
         binsStatus = 409;
         binsAnswer = "{\"message\":\"Bin N05 already exists.\"}";
 
-        ApiException e = assertThrows(ApiException.class, () -> api.addBin("N05", "Nexus", 10, 20));
+        ApiException e = assertThrows(ApiException.class, () -> api.addBin("N05", "Nexus", 1, 10, 20));
         assertEquals(409, e.getStatus());
         assertEquals("Bin N05 already exists.", e.getMessage());
     }
