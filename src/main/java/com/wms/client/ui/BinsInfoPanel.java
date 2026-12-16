@@ -12,7 +12,6 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
-import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -35,14 +34,7 @@ public class BinsInfoPanel extends JPanel {
         JLabel title = new JLabel("All bins:", SwingConstants.CENTER);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
 
-        JTable table = new JTable(model);
-        table.setAutoCreateRowSorter(true); // click on a header to sort
-        table.setRowHeight(22);
-        table.getTableHeader().setReorderingAllowed(false);
-        DefaultTableCellRenderer centered = new DefaultTableCellRenderer();
-        centered.setHorizontalAlignment(SwingConstants.CENTER);
-        table.setDefaultRenderer(String.class, centered);
-        table.setDefaultRenderer(Integer.class, centered);
+        JTable table = Ui.binTable(model);
 
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
         bottom.setOpaque(false);

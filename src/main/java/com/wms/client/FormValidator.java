@@ -35,4 +35,33 @@ public final class FormValidator {
         }
         return Optional.empty();
     }
+
+    /** x and y come from text fields, so here we only check they are whole numbers */
+    public static Optional<String> validateNewBin(String id, String location, String x, String y) {
+        if (id == null || id.isBlank()) {
+            return Optional.of("Enter a bin ID.");
+        }
+        if (location == null || location.isBlank()) {
+            return Optional.of("Enter a location.");
+        }
+        if (!isWholeNumber(x)) {
+            return Optional.of("X must be a whole number.");
+        }
+        if (!isWholeNumber(y)) {
+            return Optional.of("Y must be a whole number.");
+        }
+        return Optional.empty();
+    }
+
+    private static boolean isWholeNumber(String text) {
+        if (text == null) {
+            return false;
+        }
+        try {
+            Integer.parseInt(text.trim());
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
 }

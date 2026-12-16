@@ -5,12 +5,14 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -198,6 +200,19 @@ final class Ui {
         c.anchor = centered ? GridBagConstraints.CENTER : GridBagConstraints.WEST;
         c.fill = centered ? GridBagConstraints.NONE : GridBagConstraints.HORIZONTAL;
         form.add(component, c);
+    }
+
+    /** table of bins, same look on every screen. click a header to sort */
+    static JTable binTable(BinTableModel model) {
+        JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
+        table.setRowHeight(22);
+        table.getTableHeader().setReorderingAllowed(false);
+        DefaultTableCellRenderer centered = new DefaultTableCellRenderer();
+        centered.setHorizontalAlignment(SwingConstants.CENTER);
+        table.setDefaultRenderer(String.class, centered);
+        table.setDefaultRenderer(Integer.class, centered);
+        return table;
     }
 
     /** Transparent column that holds one screen's content. */

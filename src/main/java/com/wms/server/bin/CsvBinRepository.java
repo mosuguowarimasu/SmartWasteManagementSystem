@@ -80,6 +80,31 @@ public class CsvBinRepository implements BinRepository {
         writeAll(bins);
     }
 
+    // check and write in one synchronized method, so two requests cant add the same id
+    @Override
+    public synchronized boolean add(Bin bin) {
+        checkCsvSafe(bin.id());
+        checkCsvSafe(bin.location());
+
+        if (findById(bin.id()).isPresent()) {
+            return false;
+        }
+        List<Bin> bins = findAll();
+        bins.add(bin);
+        writeAll(bins);
+        return true;
+    }
+
+    @Override
+    public synchronized boolean delete(String id) {
+        List<Bin> bins = findAll();
+        boolean removed = bins.removeIf(bin -> bin.id().equalsIgnoreCase(id));
+        if (removed) {
+            writeAll(bins); // nothing removed = file stays untouched
+        }
+        return removed;
+    }
+
     private void writeAll(List<Bin> bins) {
         StringBuilder csv = new StringBuilder(HEADER).append('\n');
         for (Bin bin : bins) {

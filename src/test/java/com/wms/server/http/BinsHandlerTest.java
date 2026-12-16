@@ -2,8 +2,10 @@ package com.wms.server.http;
 
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
+import com.wms.common.AddBinRequest;
 import com.wms.common.Bin;
 import com.wms.common.BinCondition;
+import com.wms.common.MessageResponse;
 import com.wms.server.user.SessionStore;
 import com.wms.server.bin.CsvBinRepository;
 import com.wms.server.user.Role;
@@ -49,9 +51,9 @@ class BinsHandlerTest {
         server.stop(0);
     }
 
-    private HttpRequest.Builder request(Role role) {
+    private HttpRequest.Builder request(Role role, String path) {
         HttpRequest.Builder request = HttpRequest.newBuilder(
-                URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/bins"));
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort() + path));
         if (role != null) {
             String token = sessions.create(new User("someone", role, new byte[16], new byte[32]));
             request.header("Authorization", "Bearer " + token);
@@ -59,11 +61,33 @@ class BinsHandlerTest {
         return request;
     }
 
-    private HttpResponse<String> get(Role role) throws Exception {
-        return client.send(request(role).GET().build(), HttpResponse.BodyHandlers.ofString());
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    // ---- allowed ----
+    private HttpResponse<String> get(Role role) throws Exception {
+        return send(request(role, "/bins").GET());
+    }
+
+    private HttpResponse<String> post(Role role, String json) throws Exception {
+        return send(request(role, "/bins")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json)));
+    }
+
+    private HttpResponse<String> add(Role role, String id, String location, Integer x, Integer y) throws Exception {
+        return post(role, gson.toJson(new AddBinRequest(id, location, x, y)));
+    }
+
+    private HttpResponse<String> delete(Role role, String path) throws Exception {
+        return send(request(role, path).DELETE());
+    }
+
+    private String messageOf(HttpResponse<String> response) {
+        return gson.fromJson(response.body(), MessageResponse.class).message();
+    }
+
+    // ---- GET: allowed ----
 
     @Test
     void collectorGetsAllBinsAsJson() throws Exception {
@@ -92,7 +116,7 @@ class BinsHandlerTest {
         assertEquals("[]", response.body());
     }
 
-    // ---- not allowed ----
+    // ---- GET: not allowed ----
 
     @Test
     void regularUser403() throws Exception {
@@ -105,12 +129,172 @@ class BinsHandlerTest {
     }
 
     @Test
-    void postRequest405WithAllowHeader() throws Exception {
-        HttpResponse<String> response = client.send(
-                request(Role.COLLECTOR).POST(HttpRequest.BodyPublishers.ofString("{}")).build(),
-                HttpResponse.BodyHandlers.ofString());
+    void getWithIdInPath404() throws Exception {
+        assertEquals(404, send(request(Role.STAFF, "/bins/N03").GET()).statusCode());
+    }
+
+    @Test
+    void putRequest405WithAllowHeader() throws Exception {
+        HttpResponse<String> response = send(request(Role.STAFF, "/bins")
+                .PUT(HttpRequest.BodyPublishers.ofString("{}")));
 
         assertEquals(405, response.statusCode());
-        assertEquals(Optional.of("GET"), response.headers().firstValue("Allow"));
+        assertEquals(Optional.of("GET, POST, DELETE"), response.headers().firstValue("Allow"));
     }
+
+    // ---- POST: adding ----
+
+    @Test
+    void staffAddsBin201() throws Exception {
+        HttpResponse<String> response = add(Role.STAFF, "N05", "Nexus", 10, 20);
+
+        assertEquals(201, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
+        assertNotNull(messageOf(response));
+    }
+
+    @Test
+    void newBinIsEmptyAndInGoodCondition() throws Exception {
+        add(Role.STAFF, "N05", "Nexus", 10, 20);
+
+        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20)), bins.findAll());
+    }
+
+    @Test
+    void spacesAroundIdAndLocationAreTrimmed() throws Exception {
+        add(Role.STAFF, " N05 ", "  Nexus ", 10, 20);
+
+        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20)), bins.findAll());
+    }
+
+    @Test
+    void takenId409() throws Exception {
+        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 10, 20));
+
+        HttpResponse<String> response = add(Role.STAFF, "n05", "Kitchen", 1, 1);
+
+        assertEquals(409, response.statusCode());
+        assertEquals(40, bins.findById("N05").orElseThrow().fillPercent()); // old bin untouched
+    }
+
+    @Test
+    void missingCoordinates400() throws Exception {
+        assertEquals(400, add(Role.STAFF, "N05", "Nexus", null, 20).statusCode());
+        assertEquals(400, add(Role.STAFF, "N05", "Nexus", 10, null).statusCode());
+        assertTrue(bins.findAll().isEmpty());
+    }
+
+    @Test
+    void negativeCoordinate400() throws Exception {
+        assertEquals(400, add(Role.STAFF, "N05", "Nexus", -1, 20).statusCode());
+    }
+
+    @Test
+    void coordinateNotANumber400() throws Exception {
+        String json = "{\"id\":\"N05\",\"location\":\"Nexus\",\"x\":\"ten\",\"y\":20}";
+
+        assertEquals(400, post(Role.STAFF, json).statusCode());
+    }
+
+    @Test
+    void emptyLocation400() throws Exception {
+        assertEquals(400, add(Role.STAFF, "N05", "   ", 10, 20).statusCode());
+        assertTrue(bins.findAll().isEmpty());
+    }
+
+    @Test
+    void commaInLocation400() throws Exception {
+        HttpResponse<String> response = add(Role.STAFF, "N05", "Nexus, floor 2", 10, 20);
+
+        assertEquals(400, response.statusCode());
+        assertNotNull(messageOf(response));
+    }
+
+    @Test
+    void tooLongLocation400() throws Exception {
+        assertEquals(400, add(Role.STAFF, "N05", "a".repeat(51), 10, 20).statusCode());
+    }
+
+    @Test
+    void invalidId400() throws Exception {
+        assertEquals(400, add(Role.STAFF, "N 05", "Nexus", 10, 20).statusCode());
+        assertEquals(400, add(Role.STAFF, "", "Nexus", 10, 20).statusCode());
+        assertEquals(400, add(Role.STAFF, null, "Nexus", 10, 20).statusCode());
+        assertEquals(400, add(Role.STAFF, "N05/1", "Nexus", 10, 20).statusCode());
+        assertTrue(bins.findAll().isEmpty());
+    }
+
+    @Test
+    void brokenJson400() throws Exception {
+        assertEquals(400, post(Role.STAFF, "{qwerty").statusCode());
+    }
+
+    @Test
+    void emptyBody400() throws Exception {
+        assertEquals(400, post(Role.STAFF, "").statusCode());
+    }
+
+    @Test
+    void tooLargeBody413() throws Exception {
+        String hugeBody = "{\"location\":\"" + "a".repeat(10_000) + "\"}";
+
+        assertEquals(413, post(Role.STAFF, hugeBody).statusCode());
+    }
+
+    @Test
+    void collectorCannotAdd403() throws Exception {
+        assertEquals(403, add(Role.COLLECTOR, "N05", "Nexus", 10, 20).statusCode());
+        assertTrue(bins.findAll().isEmpty());
+    }
+
+    @Test
+    void userCannotAdd403() throws Exception {
+        assertEquals(403, add(Role.USER, "N05", "Nexus", 10, 20).statusCode());
+    }
+
+    @Test
+    void notLoggedInCannotAdd401() throws Exception {
+        assertEquals(401, add(null, "N05", "Nexus", 10, 20).statusCode());
+    }
+    // ---- DELETE ----
+
+    @Test
+    void staffDeletesBin200() throws Exception {
+        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+        bins.save(new Bin("B15", "Kitchen_2", BinCondition.GOOD, 0, 150, 40));
+
+        HttpResponse<String> response = delete(Role.STAFF, "/bins/N05");
+
+        assertEquals(200, response.statusCode());
+        assertNotNull(messageOf(response));
+        assertEquals(List.of("B15"), bins.findAll().stream().map(Bin::id).toList());
+    }
+
+    @Test
+    void deleteUnknownBin404() throws Exception {
+        assertEquals(404, delete(Role.STAFF, "/bins/X99").statusCode());
+    }
+
+    @Test
+    void deleteWithoutId400() throws Exception {
+        assertEquals(400, delete(Role.STAFF, "/bins").statusCode());
+        assertEquals(400, delete(Role.STAFF, "/bins/").statusCode());
+    }
+
+    @Test
+    void collectorCannotDelete403() throws Exception {
+        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+
+        assertEquals(403, delete(Role.COLLECTOR, "/bins/N05").statusCode());
+        assertTrue(bins.findById("N05").isPresent());
+    }
+
+    @Test
+    void notLoggedInCannotDelete401() throws Exception {
+        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+
+        assertEquals(401, delete(null, "/bins/N05").statusCode());
+        assertTrue(bins.findById("N05").isPresent());
+    }
+
 }

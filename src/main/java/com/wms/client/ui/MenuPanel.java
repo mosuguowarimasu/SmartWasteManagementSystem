@@ -21,6 +21,7 @@ public class MenuPanel extends JPanel {
 
     private static final String EMPTY_SCREEN = "empty";
     private static final String BINS_INFO_SCREEN = "binsInfo";
+    private static final String MANAGE_BINS_SCREEN = "manageBins";
 
     private final JLabel welcomeLabel = new JLabel();
     private final JPanel menu = Ui.formColumn();
@@ -29,6 +30,7 @@ public class MenuPanel extends JPanel {
     private final CardLayout screens = new CardLayout();
     private final JPanel screenArea = new JPanel(screens);
     private final BinsInfoPanel binsInfoPanel;
+    private final ManageBinsPanel manageBinsPanel;
 
     public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
@@ -42,11 +44,13 @@ public class MenuPanel extends JPanel {
         welcomeLabel.setBorder(new EmptyBorder(8, 0, 8, 0));
 
         binsInfoPanel = new BinsInfoPanel(api);
+        manageBinsPanel = new ManageBinsPanel(api);
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         screenArea.setOpaque(false);
         screenArea.add(empty, EMPTY_SCREEN);
         screenArea.add(binsInfoPanel, BINS_INFO_SCREEN);
+        screenArea.add(manageBinsPanel, MANAGE_BINS_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -63,6 +67,7 @@ public class MenuPanel extends JPanel {
 
         logoutButton.addActionListener(e -> {
             binsInfoPanel.clear();
+            manageBinsPanel.clear();
             onLogout.run();
         });
     }
@@ -88,7 +93,12 @@ public class MenuPanel extends JPanel {
             });
             addNotImplemented("Find optimal route");
         } else if (STAFF.equals(role)) {
-            addNotImplemented("Manage bins");
+            JButton manageBins = addItem("Manage bins");
+            manageBins.addActionListener(e -> {
+                select(manageBins);
+                screens.show(screenArea, MANAGE_BINS_SCREEN);
+                manageBinsPanel.open();
+            });
             addNotImplemented("Report alerts");
             addNotImplemented("Permissions");
         }
