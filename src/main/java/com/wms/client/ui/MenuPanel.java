@@ -23,6 +23,7 @@ public class MenuPanel extends JPanel {
     private static final String BINS_INFO_SCREEN = "binsInfo";
     private static final String MANAGE_BINS_SCREEN = "manageBins";
     private static final String NEAREST_BIN_SCREEN = "nearestBin";
+    private static final String ROUTE_SCREEN = "route";
 
     private final JLabel welcomeLabel = new JLabel();
     private final JPanel menu = Ui.formColumn();
@@ -33,6 +34,7 @@ public class MenuPanel extends JPanel {
     private final BinsInfoPanel binsInfoPanel;
     private final ManageBinsPanel manageBinsPanel;
     private final NearestBinPanel nearestBinPanel;
+    private final OptimalRoutePanel routePanel;
 
     public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
@@ -48,6 +50,7 @@ public class MenuPanel extends JPanel {
         binsInfoPanel = new BinsInfoPanel(api);
         manageBinsPanel = new ManageBinsPanel(api);
         nearestBinPanel = new NearestBinPanel(api);
+        routePanel = new OptimalRoutePanel(api);
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         screenArea.setOpaque(false);
@@ -55,6 +58,7 @@ public class MenuPanel extends JPanel {
         screenArea.add(binsInfoPanel, BINS_INFO_SCREEN);
         screenArea.add(manageBinsPanel, MANAGE_BINS_SCREEN);
         screenArea.add(nearestBinPanel, NEAREST_BIN_SCREEN);
+        screenArea.add(routePanel, ROUTE_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -73,6 +77,7 @@ public class MenuPanel extends JPanel {
             binsInfoPanel.clear();
             manageBinsPanel.clear();
             nearestBinPanel.clear();
+            routePanel.clear();
             onLogout.run();
         });
     }
@@ -96,7 +101,12 @@ public class MenuPanel extends JPanel {
                 screens.show(screenArea, BINS_INFO_SCREEN);
                 binsInfoPanel.refresh();
             });
-            addNotImplemented("Find optimal route");
+            JButton route = addItem("Find optimal route");
+            route.addActionListener(e -> {
+                select(route);
+                screens.show(screenArea, ROUTE_SCREEN);
+                routePanel.refresh(); // fill levels change, so always a fresh route
+            });
         } else if (STAFF.equals(role)) {
             JButton manageBins = addItem("Manage bins");
             manageBins.addActionListener(e -> {

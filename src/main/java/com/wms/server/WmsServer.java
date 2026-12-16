@@ -5,12 +5,14 @@ import com.wms.server.user.SessionStore;
 import com.wms.server.bin.BinRepository;
 import com.wms.server.bin.EuclideanDistance;
 import com.wms.server.bin.NearestBinFinder;
+import com.wms.server.bin.RoutePlanner;
 import com.wms.server.http.AuthCheck;
 import com.wms.server.http.BinsHandler;
 import com.wms.server.http.LoginHandler;
 import com.wms.server.http.LogoutHandler;
 import com.wms.server.http.NearestBinHandler;
 import com.wms.server.http.RegisterHandler;
+import com.wms.server.http.RouteHandler;
 import com.wms.server.user.UserService;
 
 import java.io.IOException;
@@ -31,6 +33,7 @@ public class WmsServer {
         // longer path wins, so /bins/nearest goes here and not to BinsHandler
         server.createContext("/bins/nearest",
                 new NearestBinHandler(bins, guard, new NearestBinFinder(new EuclideanDistance())));
+        server.createContext("/route", new RouteHandler(bins, guard, new RoutePlanner(new EuclideanDistance())));
     }
 
     public void start() {

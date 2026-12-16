@@ -13,6 +13,7 @@ import com.wms.server.user.Role;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -20,10 +21,12 @@ import java.util.regex.Pattern;
  * GET /bins - all bins (collectors and staff)
  * POST /bins - add a bin (staff only)
  * DELETE /bins/{id} - delete a bin (staff only)
+ * POST /bins/{id}/empty - collector emptied the bin, fill goes back to 0 (collectors only)
  */
 public class BinsHandler implements HttpHandler {
 
     private static final String BASE_PATH = "/bins";
+    private static final String EMPTY_SUFFIX = "/empty";
     private static final int MAX_BODY_BYTES = 4096;
     // letters and digits only: id goes into the address (/bins/N05) and into the csv
     private static final Pattern ID_PATTERN = Pattern.compile("[A-Za-z0-9]{1,10}");
@@ -44,7 +47,14 @@ public class BinsHandler implements HttpHandler {
         try (exchange) {
             switch (exchange.getRequestMethod()) {
                 case "GET" -> handleGet(exchange);
-                case "POST" -> handleAdd(exchange);
+                // POST /bins adds, POST /bins/{id}/empty empties
+                case "POST" -> {
+                    if (isBasePath(exchange)) {
+                        handleAdd(exchange);
+                    } else {
+                        handleEmpty(exchange);
+                    }
+                }
                 case "DELETE" -> handleDelete(exchange);
                 default -> {
                     exchange.getResponseHeaders().set("Allow", "GET, POST, DELETE");
@@ -140,6 +150,36 @@ public class BinsHandler implements HttpHandler {
             } else {
                 HttpJson.send(exchange, 404, new MessageResponse("Bin " + id + " not found."));
             }
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            HttpJson.send(exchange, 500, new MessageResponse("Internal server error."));
+        }
+    }
+
+    private void handleEmpty(HttpExchange exchange) throws IOException {
+        // "/bins/B103/empty" -> "B103"
+        String path = exchange.getRequestURI().getPath();
+        // length check: "/bins/empty" and "/bins//empty" have no id
+        if (!path.startsWith(BASE_PATH + "/") || !path.endsWith(EMPTY_SUFFIX)
+                || path.length() <= (BASE_PATH + "/" + EMPTY_SUFFIX).length()) {
+            HttpJson.send(exchange, 404, new MessageResponse("Not found."));
+            return;
+        }
+        String id = path.substring(BASE_PATH.length() + 1, path.length() - EMPTY_SUFFIX.length());
+
+        if (guard.check(exchange, Role.COLLECTOR).isEmpty()) {
+            return;
+        }
+        try {
+            Optional<Bin> found = bins.findById(id);
+            if (found.isEmpty()) {
+                HttpJson.send(exchange, 404, new MessageResponse("Bin " + id + " not found."));
+                return;
+            }
+            Bin old = found.get();
+            // emptied or swapped for a new one, so it is also back in good condition
+            bins.save(new Bin(old.id(), old.location(), BinCondition.GOOD, 0, old.floor(), old.x(), old.y()));
+            HttpJson.send(exchange, 200, new MessageResponse("Bin " + old.id() + " emptied."));
         } catch (RuntimeException e) {
             e.printStackTrace();
             HttpJson.send(exchange, 500, new MessageResponse("Internal server error."));
