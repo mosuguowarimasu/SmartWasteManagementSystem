@@ -25,5 +25,8 @@ public record Bin(String id, String location, BinCondition condition, int fillPe
         if (fillPercent < 0 || fillPercent > 100) {
             throw new IllegalArgumentException("Fill must be 0-100, got " + fillPercent);
         }
+        if (floor < MIN_FLOOR || floor > MAX_FLOOR) {
+            throw new IllegalArgumentException("Floor must be " + MIN_FLOOR + "-" + MAX_FLOOR + ", got " + floor);
+        }
     }
 }

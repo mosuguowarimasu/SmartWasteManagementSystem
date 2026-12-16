@@ -157,6 +157,12 @@ public class BinsHandler implements HttpHandler {
         if (request.location().trim().length() > MAX_LOCATION_LENGTH) {
             return "Location must be at most " + MAX_LOCATION_LENGTH + " characters.";
         }
+        if (request.floor() == null) {
+            return "Enter a floor.";
+        }
+        if (request.floor() < Bin.MIN_FLOOR || request.floor() > Bin.MAX_FLOOR) {
+            return "Floor must be between " + Bin.MIN_FLOOR + " and " + Bin.MAX_FLOOR + ".";
+        }
         if (request.x() == null || request.y() == null) {
             return "Enter both coordinates.";
         }
