@@ -154,4 +154,78 @@ class CsvBinRepositoryTest {
         assertThrows(IllegalArgumentException.class,
                 () -> repo.save(new Bin("N03\nX", "Nexus", BinCondition.GOOD, 34, 10, 20)));
     }
+
+    // ---- adding ----
+
+    @Test
+    void addedBinIsReadByNewRepository() {
+        assertTrue(new CsvBinRepository(file()).add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20)));
+
+        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20)),
+                new CsvBinRepository(file()).findAll());
+    }
+
+    @Test
+    void addingTakenIdReturnsFalseAndKeepsOldBin() {
+        CsvBinRepository repo = new CsvBinRepository(file());
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 10, 20));
+
+        assertFalse(repo.add(new Bin("n05", "Kitchen", BinCondition.GOOD, 0, 1, 1))); // other case = same id
+
+        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 10, 20)), repo.findAll());
+    }
+
+    @Test
+    void addingCommaInLocationRejected() {
+        CsvBinRepository repo = new CsvBinRepository(file());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> repo.add(new Bin("N05", "Nexus, floor 2", BinCondition.GOOD, 0, 10, 20)));
+        assertTrue(repo.findAll().isEmpty());
+    }
+
+    // ---- deleting ----
+
+    @Test
+    void deletedBinIsGoneForNewRepository() {
+        CsvBinRepository repo = new CsvBinRepository(file());
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+
+        assertTrue(repo.delete("N05"));
+
+        assertTrue(new CsvBinRepository(file()).findAll().isEmpty());
+    }
+
+    @Test
+    void deleteIgnoresCase() {
+        CsvBinRepository repo = new CsvBinRepository(file());
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+
+        assertTrue(repo.delete("n05"));
+        assertTrue(repo.findById("N05").isEmpty());
+    }
+
+    @Test
+    void deleteUnknownIdReturnsFalse() {
+        CsvBinRepository repo = new CsvBinRepository(file());
+        repo.add(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+
+        assertFalse(repo.delete("X99"));
+        assertEquals(1, repo.findAll().size());
+    }
+
+    @Test
+    void deleteKeepsOtherBinsInOrder() {
+        CsvBinRepository repo = new CsvBinRepository(file());
+        Bin first = new Bin("A01", "Atrium", BinCondition.GOOD, 0, 1, 1);
+        Bin middle = new Bin("B02", "Library", BinCondition.GOOD, 0, 2, 2);
+        Bin last = new Bin("C03", "Gym", BinCondition.GOOD, 0, 3, 3);
+        repo.add(first);
+        repo.add(middle);
+        repo.add(last);
+
+        repo.delete("B02");
+
+        assertEquals(List.of(first, last), repo.findAll());
+    }
 }

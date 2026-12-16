@@ -80,6 +80,16 @@ public class CsvBinRepository implements BinRepository {
         writeAll(bins);
     }
 
+    @Override
+    public synchronized boolean add(Bin bin) {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public synchronized boolean delete(String id) {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
     private void writeAll(List<Bin> bins) {
         StringBuilder csv = new StringBuilder(HEADER).append('\n');
         for (Bin bin : bins) {
