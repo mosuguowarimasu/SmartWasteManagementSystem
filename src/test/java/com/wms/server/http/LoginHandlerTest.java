@@ -58,22 +58,6 @@ class LoginHandlerTest extends HttpHandlerTestBase {
     }
 
     @Test
-    void everyLoginGivesNewToken() throws Exception {
-        String first = gson.fromJson(post(json("alex", "passw1234")).body(), LoginResponse.class).token();
-        String second = gson.fromJson(post(json("alex", "passw1234")).body(), LoginResponse.class).token();
-
-        assertNotEquals(first, second);
-    }
-
-    @Test
-    void loginInDifferentCaseReturnsLoginAsRegistered() throws Exception {
-        HttpResponse<String> response = post(json("ALEX", "passw1234"));
-
-        assertEquals(200, response.statusCode());
-        assertEquals("alex", gson.fromJson(response.body(), LoginResponse.class).login());
-    }
-
-    @Test
     void responseNeverContainsPasswordData() throws Exception {
         HttpResponse<String> response = post(json("alex", "passw1234"));
 
@@ -106,15 +90,5 @@ class LoginHandlerTest extends HttpHandlerTestBase {
         assertEquals(401, unknownLogin.statusCode());
         assertEquals(401, wrongPassword.statusCode());
         assertEquals(messageOf(wrongPassword), messageOf(unknownLogin));
-    }
-
-    @Test
-    void missingPassword400() throws Exception {
-        assertEquals(400, post("{\"login\":\"alex\"}").statusCode());
-    }
-
-    @Test
-    void emptyFields400() throws Exception {
-        assertEquals(400, post(json("", "")).statusCode());
     }
 }

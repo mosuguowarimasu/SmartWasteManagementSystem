@@ -55,7 +55,18 @@ public class ApiClient {
 
     /** all bins, only works for collector and staff */
     public List<Bin> getBins() throws IOException, InterruptedException, ApiException {
-        HttpResponse<String> response = getJson("/bins");
+        return readBins(getJson("/bins"));
+    }
+
+    /** up to 3 bins that can be used now, closest to the chosen point first. any role */
+    public List<Bin> getNearestBins(String pointId) throws IOException, InterruptedException, ApiException {
+        // "?point=S1" is the query: extra info for a GET, a GET has no body
+        String encoded = URLEncoder.encode(pointId, StandardCharsets.UTF_8);
+        return readBins(getJson("/bins/nearest?point=" + encoded));
+    }
+
+    /** 200 = json array of bins, anything else = ApiException with the server's message */
+    private List<Bin> readBins(HttpResponse<String> response) throws ApiException {
         if (response.statusCode() != 200) {
             throw new ApiException(response.statusCode(), extractMessage(response));
         }

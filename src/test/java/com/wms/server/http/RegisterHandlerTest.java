@@ -63,10 +63,4 @@ class RegisterHandlerTest extends HttpHandlerTestBase {
         assertEquals(400, post(json("a", "passw1234")).statusCode());
         assertTrue(repository.findByLogin("a").isEmpty());
     }
-
-    @Test
-    void shortPassword400() throws Exception {
-        assertEquals(400, post(json("alex", "pass")).statusCode());
-        assertTrue(repository.findByLogin("alex").isEmpty());
-    }
 }

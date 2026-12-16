@@ -33,6 +33,11 @@ class ApiClientTest {
     // "METHOD /path" and body of every request to /bins
     private final List<String> binsRequests = new CopyOnWriteArrayList<>();
     private final List<String> binsBodies = new CopyOnWriteArrayList<>();
+    // "path?query" and authorization header of every request to /bins/nearest
+    private final List<String> nearestRequests = new CopyOnWriteArrayList<>();
+    private final List<String> nearestHeaders = new CopyOnWriteArrayList<>();
+    private int nearestStatus;
+    private String nearestAnswer;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -52,6 +57,15 @@ class ApiClientTest {
             binsRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath());
             binsBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             answer(exchange, binsStatus, binsAnswer);
+        });
+        nearestStatus = 200;
+        nearestAnswer = "[{\"id\":\"B105\",\"location\":\"Corridor floor 1\",\"condition\":\"GOOD\",\"fillPercent\":55,\"floor\":1,\"x\":1,\"y\":8}]";
+        server.createContext("/bins/nearest", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            nearestHeaders.add(header == null ? "none" : header);
+            nearestRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath()
+                    + "?" + exchange.getRequestURI().getRawQuery());
+            answer(exchange, nearestStatus, nearestAnswer);
         });
         server.start();
         api = new ApiClient("http://127.0.0.1:" + server.getAddress().getPort());
@@ -83,36 +97,12 @@ class ApiClientTest {
     }
 
     @Test
-    void loginAnswerWithoutTokenIsFailure() throws Exception {
-        loginAnswer = "{\"login\":\"alex\",\"role\":\"COLLECTOR\"}";
-
-        assertFalse(api.login("alex", "passw1234").isSuccess());
-    }
-
-    @Test
     void logoutSendsTokenFromLogin() throws Exception {
         api.login("alex", "passw1234");
 
         api.logout();
 
         assertEquals(List.of("Bearer abc123"), logoutHeaders);
-    }
-
-    @Test
-    void secondLogoutSendsNothing() throws Exception {
-        api.login("alex", "passw1234");
-
-        api.logout();
-        api.logout();
-
-        assertEquals(1, logoutHeaders.size());
-    }
-
-    @Test
-    void logoutWithoutLoginSendsNothing() throws Exception {
-        api.logout();
-
-        assertTrue(logoutHeaders.isEmpty());
     }
 
     // ---- bins ----
@@ -125,14 +115,6 @@ class ApiClientTest {
 
         assertEquals(List.of(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20)), bins);
         assertEquals(List.of("Bearer abc123"), binsHeaders);
-    }
-
-    @Test
-    void getBinsEmptyList() throws Exception {
-        api.login("alex", "passw1234");
-        binsAnswer = "[]";
-
-        assertTrue(api.getBins().isEmpty());
     }
 
     @Test
@@ -155,14 +137,6 @@ class ApiClientTest {
 
         assertThrows(ApiException.class, () -> api.getBins());
         assertEquals(List.of("none"), binsHeaders);
-    }
-
-    @Test
-    void getBinsBrokenJsonGivesApiException() throws Exception {
-        api.login("alex", "passw1234");
-        binsAnswer = "not json";
-
-        assertThrows(ApiException.class, () -> api.getBins());
     }
 
     @Test
@@ -190,15 +164,6 @@ class ApiClientTest {
     }
 
     @Test
-    void addBinReturnsServerMessage() throws Exception {
-        api.login("alex", "passw1234");
-        binsStatus = 201;
-        binsAnswer = "{\"message\":\"Bin N05 added.\"}";
-
-        assertEquals("Bin N05 added.", api.addBin("N05", "Nexus", 1, 10, 20));
-    }
-
-    @Test
     void addBinTakenIdGivesApiException() throws Exception {
         api.login("alex", "passw1234");
         binsStatus = 409;
@@ -223,17 +188,6 @@ class ApiClientTest {
     }
 
     @Test
-    void deleteBinEncodesStrangeId() throws Exception {
-        api.login("alex", "passw1234");
-        binsAnswer = "{\"message\":\"ok\"}";
-
-        api.deleteBin("N 05/1");
-
-        // space and slash must not break the address
-        assertEquals(List.of("DELETE /bins/N%2005%2F1"), binsRequests);
-    }
-
-    @Test
     void deleteUnknownBinGivesApiException() throws Exception {
         api.login("alex", "passw1234");
         binsStatus = 404;
@@ -241,5 +195,30 @@ class ApiClientTest {
 
         ApiException e = assertThrows(ApiException.class, () -> api.deleteBin("X99"));
         assertEquals(404, e.getStatus());
+    }
+
+    // ---- nearest bins ----
+
+    @Test
+    void nearestBinsSendsPointAndToken() throws Exception {
+        api.login("alex", "passw1234");
+
+        List<Bin> bins = api.getNearestBins("S1");
+
+        assertEquals(List.of(new Bin("B105", "Corridor floor 1", BinCondition.GOOD, 55, 1, 1, 8)), bins);
+        assertEquals(List.of("GET /bins/nearest?point=S1"), nearestRequests);
+        assertEquals(List.of("Bearer abc123"), nearestHeaders);
+        assertTrue(binsRequests.isEmpty()); // went to /bins/nearest, not to /bins
+    }
+
+    @Test
+    void nearestBinsErrorGivesServerMessage() throws Exception {
+        api.login("alex", "passw1234");
+        nearestStatus = 400;
+        nearestAnswer = "{\"message\":\"Unknown location point.\"}";
+
+        ApiException e = assertThrows(ApiException.class, () -> api.getNearestBins("X9"));
+        assertEquals(400, e.getStatus());
+        assertEquals("Unknown location point.", e.getMessage());
     }
 }

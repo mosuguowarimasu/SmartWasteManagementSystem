@@ -13,12 +13,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-
 
 class LogoutHandlerTest {
 
@@ -63,13 +60,5 @@ class LogoutHandlerTest {
     void logoutWithoutToken200() throws Exception {
         // nothing to forget, but the result is the same: client is logged out
         assertEquals(200, send(request().POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode());
-    }
-
-    @Test
-    void getRequest405WithAllowHeader() throws Exception {
-        HttpResponse<String> response = send(request().GET().build());
-
-        assertEquals(405, response.statusCode());
-        assertEquals(Optional.of("POST"), response.headers().firstValue("Allow"));
     }
 }

@@ -3,10 +3,13 @@ package com.wms.server;
 import com.sun.net.httpserver.HttpServer;
 import com.wms.server.user.SessionStore;
 import com.wms.server.bin.BinRepository;
+import com.wms.server.bin.EuclideanDistance;
+import com.wms.server.bin.NearestBinFinder;
 import com.wms.server.http.AuthCheck;
 import com.wms.server.http.BinsHandler;
 import com.wms.server.http.LoginHandler;
 import com.wms.server.http.LogoutHandler;
+import com.wms.server.http.NearestBinHandler;
 import com.wms.server.http.RegisterHandler;
 import com.wms.server.user.UserService;
 
@@ -25,6 +28,9 @@ public class WmsServer {
         server.createContext("/login", new LoginHandler(userService, sessions));
         server.createContext("/logout", new LogoutHandler(sessions));
         server.createContext("/bins", new BinsHandler(bins, guard));
+        // longer path wins, so /bins/nearest goes here and not to BinsHandler
+        server.createContext("/bins/nearest",
+                new NearestBinHandler(bins, guard, new NearestBinFinder(new EuclideanDistance())));
     }
 
     public void start() {

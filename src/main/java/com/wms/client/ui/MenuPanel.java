@@ -22,6 +22,7 @@ public class MenuPanel extends JPanel {
     private static final String EMPTY_SCREEN = "empty";
     private static final String BINS_INFO_SCREEN = "binsInfo";
     private static final String MANAGE_BINS_SCREEN = "manageBins";
+    private static final String NEAREST_BIN_SCREEN = "nearestBin";
 
     private final JLabel welcomeLabel = new JLabel();
     private final JPanel menu = Ui.formColumn();
@@ -31,6 +32,7 @@ public class MenuPanel extends JPanel {
     private final JPanel screenArea = new JPanel(screens);
     private final BinsInfoPanel binsInfoPanel;
     private final ManageBinsPanel manageBinsPanel;
+    private final NearestBinPanel nearestBinPanel;
 
     public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
@@ -45,12 +47,14 @@ public class MenuPanel extends JPanel {
 
         binsInfoPanel = new BinsInfoPanel(api);
         manageBinsPanel = new ManageBinsPanel(api);
+        nearestBinPanel = new NearestBinPanel(api);
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         screenArea.setOpaque(false);
         screenArea.add(empty, EMPTY_SCREEN);
         screenArea.add(binsInfoPanel, BINS_INFO_SCREEN);
         screenArea.add(manageBinsPanel, MANAGE_BINS_SCREEN);
+        screenArea.add(nearestBinPanel, NEAREST_BIN_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -68,6 +72,7 @@ public class MenuPanel extends JPanel {
         logoutButton.addActionListener(e -> {
             binsInfoPanel.clear();
             manageBinsPanel.clear();
+            nearestBinPanel.clear();
             onLogout.run();
         });
     }
@@ -104,7 +109,11 @@ public class MenuPanel extends JPanel {
         }
         // everyone has these
         addNotImplemented("Report bin");
-        addNotImplemented("Nearest bin");
+        JButton nearestBin = addItem("Nearest bin");
+        nearestBin.addActionListener(e -> {
+            select(nearestBin);
+            screens.show(screenArea, NEAREST_BIN_SCREEN);
+        });
         addNotImplemented("Tips");
 
         Ui.addRow(menu, logoutButton, 60, true);
