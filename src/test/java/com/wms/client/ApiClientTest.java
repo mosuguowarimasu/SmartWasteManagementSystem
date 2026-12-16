@@ -33,6 +33,11 @@ class ApiClientTest {
     // "METHOD /path" and body of every request to /bins
     private final List<String> binsRequests = new CopyOnWriteArrayList<>();
     private final List<String> binsBodies = new CopyOnWriteArrayList<>();
+    // "path?query" and authorization header of every request to /bins/nearest
+    private final List<String> nearestRequests = new CopyOnWriteArrayList<>();
+    private final List<String> nearestHeaders = new CopyOnWriteArrayList<>();
+    private int nearestStatus;
+    private String nearestAnswer;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -52,6 +57,15 @@ class ApiClientTest {
             binsRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath());
             binsBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             answer(exchange, binsStatus, binsAnswer);
+        });
+        nearestStatus = 200;
+        nearestAnswer = "[{\"id\":\"B105\",\"location\":\"Corridor floor 1\",\"condition\":\"GOOD\",\"fillPercent\":55,\"floor\":1,\"x\":1,\"y\":8}]";
+        server.createContext("/bins/nearest", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            nearestHeaders.add(header == null ? "none" : header);
+            nearestRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath()
+                    + "?" + exchange.getRequestURI().getRawQuery());
+            answer(exchange, nearestStatus, nearestAnswer);
         });
         server.start();
         api = new ApiClient("http://127.0.0.1:" + server.getAddress().getPort());
@@ -241,5 +255,30 @@ class ApiClientTest {
 
         ApiException e = assertThrows(ApiException.class, () -> api.deleteBin("X99"));
         assertEquals(404, e.getStatus());
+    }
+
+    // ---- nearest bins ----
+
+    @Test
+    void nearestBinsSendsPointAndToken() throws Exception {
+        api.login("alex", "passw1234");
+
+        List<Bin> bins = api.getNearestBins("S1");
+
+        assertEquals(List.of(new Bin("B105", "Corridor floor 1", BinCondition.GOOD, 55, 1, 1, 8)), bins);
+        assertEquals(List.of("GET /bins/nearest?point=S1"), nearestRequests);
+        assertEquals(List.of("Bearer abc123"), nearestHeaders);
+        assertTrue(binsRequests.isEmpty()); // went to /bins/nearest, not to /bins
+    }
+
+    @Test
+    void nearestBinsErrorGivesServerMessage() throws Exception {
+        api.login("alex", "passw1234");
+        nearestStatus = 400;
+        nearestAnswer = "{\"message\":\"Unknown location point.\"}";
+
+        ApiException e = assertThrows(ApiException.class, () -> api.getNearestBins("X9"));
+        assertEquals(400, e.getStatus());
+        assertEquals("Unknown location point.", e.getMessage());
     }
 }
