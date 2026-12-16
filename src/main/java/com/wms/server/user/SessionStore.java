@@ -61,6 +61,11 @@ public class SessionStore {
         }
     }
 
+    /** logs the user out everywhere, e.g. after their role changed */
+    public void removeAllFor(String login) {
+        // todo
+    }
+
     private record Session(User user, Instant expiresAt) {
     }
 }

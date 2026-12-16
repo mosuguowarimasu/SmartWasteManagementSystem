@@ -114,6 +114,37 @@ class UserServiceTest {
         assertEquals(1, repository.size());
     }
 
+    // ================= permissions =================
+
+    @Test
+    void staffChangesRoleOfAnotherUser() throws Exception {
+        service.createStaffIfMissing("staff", "staff1234");
+        service.register("winston12", "passw12344");
+
+        service.changeRole("staff", "winston12", Role.COLLECTOR);
+
+        assertEquals(Role.COLLECTOR, repository.findByLogin("winston12").orElseThrow().role());
+    }
+
+    @Test
+    void staffCannotChangeOwnRole() throws Exception {
+        service.createStaffIfMissing("staff", "staff1234");
+
+        AuthException ex = assertThrows(AuthException.class,
+                () -> service.changeRole("staff", "STAFF", Role.USER));
+
+        assertEquals(Reason.OWN_ROLE, ex.getReason());
+        assertEquals(Role.STAFF, repository.findByLogin("staff").orElseThrow().role());
+    }
+
+    @Test
+    void changeRoleOfUnknownUserFails() {
+        AuthException ex = assertThrows(AuthException.class,
+                () -> service.changeRole("staff", "nobody", Role.COLLECTOR));
+
+        assertEquals(Reason.USER_NOT_FOUND, ex.getReason());
+    }
+
     // ================= login =================
 
     @Nested

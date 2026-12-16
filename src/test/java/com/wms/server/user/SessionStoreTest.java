@@ -61,6 +61,19 @@ class SessionStoreTest {
     }
 
     @Test
+    void removeAllForLogsOutOnlyThatUser() {
+        String first = store.create(alex);
+        String second = store.create(alex); // logged in on two computers
+        String other = store.create(new User("bob", Role.USER, new byte[16], new byte[32]));
+
+        store.removeAllFor("ALEX");
+
+        assertTrue(store.find(first).isEmpty());
+        assertTrue(store.find(second).isEmpty());
+        assertTrue(store.find(other).isPresent());
+    }
+
+    @Test
     void expiredTokenNotFound() {
         String token = store.create(alex);
 

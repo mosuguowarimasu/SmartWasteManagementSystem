@@ -74,6 +74,16 @@ public class CsvUserRepository implements UserRepository {
         }
     }
 
+    @Override
+    public synchronized List<User> findAll() {
+        return List.of(); // todo
+    }
+
+    @Override
+    public synchronized boolean updateRole(String login, Role role) {
+        return false; // todo
+    }
+
     private User parse(String line, int lineNumber) {
         String[] parts = line.split(",", -1);
         if (parts.length != 4) {
