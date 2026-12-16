@@ -9,7 +9,7 @@ import java.util.Locale;
 /** turns a list of bins into table rows. jtable asks this class what to draw in each cell */
 class BinTableModel extends AbstractTableModel {
 
-    private static final String[] COLUMNS = {"Bin ID", "Location", "Condition", "Full (%)"};
+    private static final String[] COLUMNS = {"Bin ID", "Location", "Floor", "Condition", "Full (%)"};
 
     private List<Bin> bins = List.of();
 
@@ -38,10 +38,10 @@ class BinTableModel extends AbstractTableModel {
         return COLUMNS[column];
     }
 
-    // integer for fill so sorting goes 5, 20, 100 and not "100", "20", "5"
+    // integer for floor and fill so sorting goes 5, 20, 100 and not "100", "20", "5"
     @Override
     public Class<?> getColumnClass(int column) {
-        return column == 3 ? Integer.class : String.class;
+        return column == 2 || column == 4 ? Integer.class : String.class;
     }
 
     @Override
@@ -50,8 +50,9 @@ class BinTableModel extends AbstractTableModel {
         return switch (column) {
             case 0 -> bin.id();
             case 1 -> bin.location();
-            case 2 -> readable(bin.condition().name());
-            case 3 -> bin.fillPercent();
+            case 2 -> bin.floor();
+            case 3 -> readable(bin.condition().name());
+            case 4 -> bin.fillPercent();
             default -> throw new IllegalArgumentException("No column " + column);
         };
     }
