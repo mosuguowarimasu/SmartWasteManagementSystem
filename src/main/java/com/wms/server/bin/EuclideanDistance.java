@@ -5,6 +5,6 @@ public class EuclideanDistance implements DistanceMetric {
 
     @Override
     public double distance(int fromX, int fromY, int toX, int toY) {
-        throw new UnsupportedOperationException("not implemented");
+        return Math.hypot(toX - fromX, toY - fromY); // sqrt(dx^2 + dy^2)
     }
 }

@@ -23,7 +23,7 @@ public record LocationPoint(String id, String name, int floor, int x, int y) {
 
     /** point with this id, empty if there is none (or id is null) */
     public static Optional<LocationPoint> find(String id) {
-        throw new UnsupportedOperationException("not implemented");
+        return ALL.stream().filter(p -> p.id.equals(id)).findFirst();
     }
 
     // combo box in the gui shows this
