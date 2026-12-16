@@ -65,6 +65,17 @@ public class ApiClient {
         }
     }
 
+    /** staff only. returns the server's message, throws ApiException if the server said no */
+    public String addBin(String id, String location, int x, int y)
+            throws IOException, InterruptedException, ApiException {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    /** staff only. returns the server's message, throws ApiException if the server said no */
+    public String deleteBin(String id) throws IOException, InterruptedException, ApiException {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
     /** tells the server to forget the token, then forgets it here too */
     public void logout() throws IOException, InterruptedException {
         String current = token;

@@ -2,8 +2,10 @@ package com.wms.client;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.wms.common.AddBinRequest;
 import com.wms.common.Bin;
 import com.wms.common.BinCondition;
+import com.google.gson.Gson;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,9 @@ class ApiClientTest {
     private final List<String> binsHeaders = new CopyOnWriteArrayList<>();
     private int binsStatus;
     private String binsAnswer;
+    // "METHOD /path" and body of every request to /bins
+    private final List<String> binsRequests = new CopyOnWriteArrayList<>();
+    private final List<String> binsBodies = new CopyOnWriteArrayList<>();
 
     @BeforeEach
     void setUp() throws Exception {
@@ -44,6 +49,8 @@ class ApiClientTest {
         server.createContext("/bins", exchange -> {
             String header = exchange.getRequestHeaders().getFirst("Authorization");
             binsHeaders.add(header == null ? "none" : header);
+            binsRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath());
+            binsBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             answer(exchange, binsStatus, binsAnswer);
         });
         server.start();
@@ -164,5 +171,75 @@ class ApiClientTest {
         binsAnswer = "[{\"id\":\"N03\",\"location\":\"Nexus\",\"condition\":\"GOOD\",\"fillPercent\":150,\"x\":0,\"y\":0}]";
 
         assertThrows(ApiException.class, () -> api.getBins());
+    }
+
+    // ---- adding a bin ----
+
+    @Test
+    void addBinSendsPostWithTokenAndJson() throws Exception {
+        api.login("alex", "passw1234");
+        binsStatus = 201;
+        binsAnswer = "{\"message\":\"Bin N05 added.\"}";
+
+        api.addBin("N05", "Nexus", 10, 20);
+
+        assertEquals(List.of("POST /bins"), binsRequests);
+        assertEquals(List.of("Bearer abc123"), binsHeaders);
+        assertEquals(new AddBinRequest("N05", "Nexus", 10, 20),
+                new Gson().fromJson(binsBodies.getFirst(), AddBinRequest.class));
+    }
+
+    @Test
+    void addBinReturnsServerMessage() throws Exception {
+        api.login("alex", "passw1234");
+        binsStatus = 201;
+        binsAnswer = "{\"message\":\"Bin N05 added.\"}";
+
+        assertEquals("Bin N05 added.", api.addBin("N05", "Nexus", 10, 20));
+    }
+
+    @Test
+    void addBinTakenIdGivesApiException() throws Exception {
+        api.login("alex", "passw1234");
+        binsStatus = 409;
+        binsAnswer = "{\"message\":\"Bin N05 already exists.\"}";
+
+        ApiException e = assertThrows(ApiException.class, () -> api.addBin("N05", "Nexus", 10, 20));
+        assertEquals(409, e.getStatus());
+        assertEquals("Bin N05 already exists.", e.getMessage());
+    }
+
+    // ---- deleting a bin ----
+
+    @Test
+    void deleteBinSendsDeleteToBinAddressWithToken() throws Exception {
+        api.login("alex", "passw1234");
+        binsAnswer = "{\"message\":\"Bin N05 deleted.\"}";
+
+        assertEquals("Bin N05 deleted.", api.deleteBin("N05"));
+
+        assertEquals(List.of("DELETE /bins/N05"), binsRequests);
+        assertEquals(List.of("Bearer abc123"), binsHeaders);
+    }
+
+    @Test
+    void deleteBinEncodesStrangeId() throws Exception {
+        api.login("alex", "passw1234");
+        binsAnswer = "{\"message\":\"ok\"}";
+
+        api.deleteBin("N 05/1");
+
+        // space and slash must not break the address
+        assertEquals(List.of("DELETE /bins/N%2005%2F1"), binsRequests);
+    }
+
+    @Test
+    void deleteUnknownBinGivesApiException() throws Exception {
+        api.login("alex", "passw1234");
+        binsStatus = 404;
+        binsAnswer = "{\"message\":\"Bin X99 not found.\"}";
+
+        ApiException e = assertThrows(ApiException.class, () -> api.deleteBin("X99"));
+        assertEquals(404, e.getStatus());
     }
 }

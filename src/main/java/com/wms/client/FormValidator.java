@@ -35,4 +35,9 @@ public final class FormValidator {
         }
         return Optional.empty();
     }
+
+    /** x and y come from text fields, so here we only check they are whole numbers */
+    public static Optional<String> validateNewBin(String id, String location, String x, String y) {
+        throw new UnsupportedOperationException("not implemented");
+    }
 }
