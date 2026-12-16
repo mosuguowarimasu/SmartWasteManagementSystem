@@ -2,6 +2,7 @@ package com.wms.client;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.wms.common.AddBinRequest;
 import com.wms.common.Bin;
 import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
@@ -10,9 +11,11 @@ import com.wms.common.RegisterRequest;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
@@ -68,12 +71,19 @@ public class ApiClient {
     /** staff only. returns the server's message, throws ApiException if the server said no */
     public String addBin(String id, String location, int x, int y)
             throws IOException, InterruptedException, ApiException {
-        throw new UnsupportedOperationException("not implemented");
+        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/bins"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(new AddBinRequest(id, location, x, y))));
+        return messageOrThrow(sendWithToken(request));
     }
 
     /** staff only. returns the server's message, throws ApiException if the server said no */
     public String deleteBin(String id) throws IOException, InterruptedException, ApiException {
-        throw new UnsupportedOperationException("not implemented");
+        // id becomes part of the address, so encode it: "N 05" -> "N%2005". urlencoder makes
+        // space a "+", which in a path is a real plus, so swap it for %20
+        String encoded = URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20");
+        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/bins/" + encoded)).DELETE();
+        return messageOrThrow(sendWithToken(request));
     }
 
     /** tells the server to forget the token, then forgets it here too */
@@ -93,14 +103,26 @@ public class ApiClient {
 
     /** GET with the session token, for endpoints that need a logged in user */
     private HttpResponse<String> getJson(String path) throws IOException, InterruptedException {
-        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve(path))
-                .timeout(REQUEST_TIMEOUT)
-                .GET();
+        return sendWithToken(HttpRequest.newBuilder(baseUri.resolve(path)).GET());
+    }
+
+    /** any method (GET, POST, DELETE) with the session token in the authorization header */
+    private HttpResponse<String> sendWithToken(HttpRequest.Builder request) throws IOException, InterruptedException {
+        request.timeout(REQUEST_TIMEOUT);
         String current = token;
         if (current != null) {
             request.header("Authorization", "Bearer " + current);
         }
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** 2xx = return the server's message, anything else = ApiException with it */
+    private String messageOrThrow(HttpResponse<String> response) throws ApiException {
+        String message = extractMessage(response);
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new ApiException(response.statusCode(), message);
+        }
+        return message;
     }
 
     /** Turns the object into JSON and sends it as the body of a POST request. */
