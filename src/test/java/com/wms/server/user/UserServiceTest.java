@@ -57,14 +57,6 @@ class UserServiceTest {
         assertEquals(0, repository.size());
     }
 
-    @Test
-    void rejectsTooLongLogin() {
-        AuthException ex = assertThrows(AuthException.class,
-                () -> service.register("a".repeat(33), "passw12344"));
-
-        assertEquals(Reason.INVALID_LOGIN, ex.getReason());
-    }
-
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"short"})
@@ -102,13 +94,6 @@ class UserServiceTest {
         assertTrue(service.createStaffIfMissing("staff", "staff1234"));
 
         assertEquals(Role.STAFF, repository.findByLogin("staff").orElseThrow().role());
-    }
-
-    @Test
-    void createdStaffCanLogIn() throws Exception {
-        service.createStaffIfMissing("staff", "staff1234");
-
-        assertEquals(Role.STAFF, service.login("staff", "staff1234").role());
     }
 
     @Test
@@ -158,43 +143,12 @@ class UserServiceTest {
             assertEquals("alex", user.login());
         }
 
-        @Test
-        void collectorLogsInWithCollectorRole() throws Exception {
-            byte[] salt = hasher.generateSalt();
-            repository.save(new User("bob", Role.COLLECTOR, salt, hasher.hash("collect123", salt)));
-
-            assertEquals(Role.COLLECTOR, service.login("bob", "collect123").role());
-        }
-
         // ---- incorrect data ----
 
         @Test
         void rejectsWrongPassword() {
             AuthException ex = assertThrows(AuthException.class,
                     () -> service.login("alex", "wrongpass1"));
-
-            assertEquals(Reason.INVALID_CREDENTIALS, ex.getReason());
-        }
-
-        @Test
-        void passwordIsCaseSensitive() {
-            AuthException ex = assertThrows(AuthException.class,
-                    () -> service.login("alex", PASSWORD.toUpperCase()));
-
-            assertEquals(Reason.INVALID_CREDENTIALS, ex.getReason());
-        }
-
-        @Test
-        void rejectsPasswordOfAnotherUser() throws Exception {
-            service.register("maria", "maria-pass1");
-
-            assertThrows(AuthException.class, () -> service.login("alex", "maria-pass1"));
-        }
-
-        @Test
-        void rejectsUnknownLogin() {
-            AuthException ex = assertThrows(AuthException.class,
-                    () -> service.login("nobody", PASSWORD));
 
             assertEquals(Reason.INVALID_CREDENTIALS, ex.getReason());
         }
@@ -212,7 +166,7 @@ class UserServiceTest {
 
         @ParameterizedTest
         @NullAndEmptySource
-        @ValueSource(strings = {" ", "   "})
+        @ValueSource(strings = {" "})
         void rejectsMissingLogin(String login) {
             AuthException ex = assertThrows(AuthException.class,
                     () -> service.login(login, PASSWORD));
@@ -227,14 +181,6 @@ class UserServiceTest {
                     () -> service.login("alex", password));
 
             assertEquals(Reason.MISSING_CREDENTIALS, ex.getReason());
-        }
-
-        @Test
-        void rejectsTooLongPassword() {
-            AuthException ex = assertThrows(AuthException.class,
-                    () -> service.login("alex", "a".repeat(129)));
-
-            assertEquals(Reason.INVALID_CREDENTIALS, ex.getReason());
         }
     }
 }

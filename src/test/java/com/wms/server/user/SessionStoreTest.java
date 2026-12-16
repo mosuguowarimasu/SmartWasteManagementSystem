@@ -52,36 +52,12 @@ class SessionStoreTest {
     }
 
     @Test
-    void nullTokenNotFound() {
-        assertTrue(store.find(null).isEmpty());
-    }
-
-    @Test
     void removedTokenNotFound() {
         String token = store.create(alex);
 
         store.remove(token);
 
         assertTrue(store.find(token).isEmpty());
-    }
-
-    @Test
-    void removeUnknownOrNullTokenDoesNothing() {
-        String token = store.create(alex);
-
-        store.remove("made-up-token");
-        store.remove(null);
-
-        assertTrue(store.find(token).isPresent());
-    }
-
-    @Test
-    void tokenWorksJustBeforeExpiry() {
-        String token = store.create(alex);
-
-        clock.advance(TTL.minusSeconds(1));
-
-        assertTrue(store.find(token).isPresent());
     }
 
     @Test

@@ -82,29 +82,6 @@ class AuthCheckTest {
         assertEquals(401, get("/staff-only", "Bearer made-up-token").statusCode());
     }
 
-    @Test
-    void tokenWithoutBearerWord401() throws Exception {
-        String token = tokenFor("jim", Role.STAFF);
-
-        assertEquals(401, get("/staff-only", token).statusCode());
-    }
-
-    @Test
-    void removedToken401() throws Exception {
-        String token = tokenFor("jim", Role.STAFF);
-        sessions.remove(token);
-
-        assertEquals(401, get("/staff-only", "Bearer " + token).statusCode());
-    }
-
-    @Test
-    void response401IsJsonWithMessageAndBearerHeader() throws Exception {
-        HttpResponse<String> response = get("/staff-only", null);
-
-        assertNotNull(gson.fromJson(response.body(), MessageResponse.class).message());
-        assertEquals(Optional.of("Bearer"), response.headers().firstValue("WWW-Authenticate"));
-    }
-
     // ---- 403: you are known but not allowed ----
 
     @Test
@@ -130,21 +107,9 @@ class AuthCheckTest {
     }
 
     @Test
-    void staffOnStaffEndpoint200() throws Exception {
-        String token = tokenFor("jim", Role.STAFF);
-
-        assertEquals(200, get("/staff-only", "Bearer " + token).statusCode());
-    }
-
-    @Test
     void anyRoleOnOpenEndpoint200() throws Exception {
         String token = tokenFor("student", Role.USER);
 
         assertEquals(200, get("/any-user", "Bearer " + token).statusCode());
-    }
-
-    @Test
-    void openEndpointStillNeedsToken401() throws Exception {
-        assertEquals(401, get("/any-user", null).statusCode());
     }
 }

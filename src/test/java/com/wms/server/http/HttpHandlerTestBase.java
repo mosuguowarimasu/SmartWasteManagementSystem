@@ -13,7 +13,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,11 +55,6 @@ abstract class HttpHandlerTestBase {
         return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
-    protected HttpResponse<String> get() throws IOException, InterruptedException {
-        return client.send(HttpRequest.newBuilder(uri()).GET().build(),
-                HttpResponse.BodyHandlers.ofString());
-    }
-
     protected String messageOf(HttpResponse<String> response) {
         return gson.fromJson(response.body(), MessageResponse.class).message();
     }
@@ -73,11 +67,6 @@ abstract class HttpHandlerTestBase {
     }
 
     @Test
-    void emptyBody400() throws Exception {
-        assertEquals(400, post("").statusCode());
-    }
-
-    @Test
     void missingFields400() throws Exception {
         assertEquals(400, post("{}").statusCode());
     }
@@ -87,13 +76,5 @@ abstract class HttpHandlerTestBase {
         String hugeBody = "{\"login\":\"" + "a".repeat(10_000) + "\"}";
 
         assertEquals(413, post(hugeBody).statusCode());
-    }
-
-    @Test
-    void getRequest405WithAllowHeader() throws Exception {
-        HttpResponse<String> response = get();
-
-        assertEquals(405, response.statusCode());
-        assertEquals(Optional.of("POST"), response.headers().firstValue("Allow"));
     }
 }

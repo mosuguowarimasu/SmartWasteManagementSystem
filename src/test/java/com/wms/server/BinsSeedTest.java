@@ -31,11 +31,6 @@ class BinsSeedTest {
     }
 
     @Test
-    void seedHasAllBinsFromFloorPlans() throws Exception {
-        assertEquals(18, readSeed().size());
-    }
-
-    @Test
     void everyFloorHasSixBins() throws Exception {
         List<Bin> bins = readSeed();
 

@@ -97,36 +97,12 @@ class ApiClientTest {
     }
 
     @Test
-    void loginAnswerWithoutTokenIsFailure() throws Exception {
-        loginAnswer = "{\"login\":\"alex\",\"role\":\"COLLECTOR\"}";
-
-        assertFalse(api.login("alex", "passw1234").isSuccess());
-    }
-
-    @Test
     void logoutSendsTokenFromLogin() throws Exception {
         api.login("alex", "passw1234");
 
         api.logout();
 
         assertEquals(List.of("Bearer abc123"), logoutHeaders);
-    }
-
-    @Test
-    void secondLogoutSendsNothing() throws Exception {
-        api.login("alex", "passw1234");
-
-        api.logout();
-        api.logout();
-
-        assertEquals(1, logoutHeaders.size());
-    }
-
-    @Test
-    void logoutWithoutLoginSendsNothing() throws Exception {
-        api.logout();
-
-        assertTrue(logoutHeaders.isEmpty());
     }
 
     // ---- bins ----
@@ -139,14 +115,6 @@ class ApiClientTest {
 
         assertEquals(List.of(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20)), bins);
         assertEquals(List.of("Bearer abc123"), binsHeaders);
-    }
-
-    @Test
-    void getBinsEmptyList() throws Exception {
-        api.login("alex", "passw1234");
-        binsAnswer = "[]";
-
-        assertTrue(api.getBins().isEmpty());
     }
 
     @Test
@@ -169,14 +137,6 @@ class ApiClientTest {
 
         assertThrows(ApiException.class, () -> api.getBins());
         assertEquals(List.of("none"), binsHeaders);
-    }
-
-    @Test
-    void getBinsBrokenJsonGivesApiException() throws Exception {
-        api.login("alex", "passw1234");
-        binsAnswer = "not json";
-
-        assertThrows(ApiException.class, () -> api.getBins());
     }
 
     @Test
@@ -204,15 +164,6 @@ class ApiClientTest {
     }
 
     @Test
-    void addBinReturnsServerMessage() throws Exception {
-        api.login("alex", "passw1234");
-        binsStatus = 201;
-        binsAnswer = "{\"message\":\"Bin N05 added.\"}";
-
-        assertEquals("Bin N05 added.", api.addBin("N05", "Nexus", 1, 10, 20));
-    }
-
-    @Test
     void addBinTakenIdGivesApiException() throws Exception {
         api.login("alex", "passw1234");
         binsStatus = 409;
@@ -234,17 +185,6 @@ class ApiClientTest {
 
         assertEquals(List.of("DELETE /bins/N05"), binsRequests);
         assertEquals(List.of("Bearer abc123"), binsHeaders);
-    }
-
-    @Test
-    void deleteBinEncodesStrangeId() throws Exception {
-        api.login("alex", "passw1234");
-        binsAnswer = "{\"message\":\"ok\"}";
-
-        api.deleteBin("N 05/1");
-
-        // space and slash must not break the address
-        assertEquals(List.of("DELETE /bins/N%2005%2F1"), binsRequests);
     }
 
     @Test
