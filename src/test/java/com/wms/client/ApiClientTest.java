@@ -38,6 +38,7 @@ class ApiClientTest {
     private final List<String> nearestHeaders = new CopyOnWriteArrayList<>();
     private int nearestStatus;
     private String nearestAnswer;
+    private final List<String> routeHeaders = new CopyOnWriteArrayList<>();
 
     @BeforeEach
     void setUp() throws Exception {
@@ -66,6 +67,11 @@ class ApiClientTest {
             nearestRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath()
                     + "?" + exchange.getRequestURI().getRawQuery());
             answer(exchange, nearestStatus, nearestAnswer);
+        });
+        server.createContext("/route", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            routeHeaders.add(header == null ? "none" : header);
+            answer(exchange, 200, binsAnswer);
         });
         server.start();
         api = new ApiClient("http://127.0.0.1:" + server.getAddress().getPort());
@@ -220,5 +226,27 @@ class ApiClientTest {
         ApiException e = assertThrows(ApiException.class, () -> api.getNearestBins("X9"));
         assertEquals(400, e.getStatus());
         assertEquals("Unknown location point.", e.getMessage());
+    }
+
+    // ---- route ----
+
+    @Test
+    void routeSendsTokenAndReadsList() throws Exception {
+        api.login("alex", "passw1234");
+
+        List<Bin> bins = api.getRoute();
+
+        assertEquals(List.of(new Bin("N03", "Nexus", BinCondition.GOOD, 34, 1, 10, 20)), bins);
+        assertEquals(List.of("Bearer abc123"), routeHeaders);
+    }
+
+    @Test
+    void emptyBinSendsPostToEmptyAddressWithToken() throws Exception {
+        api.login("alex", "passw1234");
+        binsAnswer = "{\"message\":\"Bin B103 emptied.\"}";
+
+        assertEquals("Bin B103 emptied.", api.emptyBin("B103"));
+        assertEquals(List.of("POST /bins/B103/empty"), binsRequests);
+        assertEquals(List.of("Bearer abc123"), binsHeaders);
     }
 }

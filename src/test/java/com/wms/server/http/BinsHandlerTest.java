@@ -211,4 +211,36 @@ class BinsHandlerTest {
         assertEquals(403, delete(Role.COLLECTOR, "/bins/N05").statusCode());
         assertTrue(bins.findById("N05").isPresent());
     }
+
+    // ---- POST /bins/{id}/empty ----
+
+    private HttpResponse<String> empty(Role role, String path) throws Exception {
+        return send(request(role, path).POST(HttpRequest.BodyPublishers.noBody()));
+    }
+
+    @Test
+    void collectorEmptiesBin() throws Exception {
+        bins.save(new Bin("B103", "Cafe", BinCondition.DAMAGED, 91, 1, 14, 11));
+
+        assertEquals(200, empty(Role.COLLECTOR, "/bins/B103/empty").statusCode());
+        assertEquals(new Bin("B103", "Cafe", BinCondition.GOOD, 0, 1, 14, 11), bins.findById("B103").orElseThrow());
+    }
+
+    @Test
+    void emptyUnknownBin404() throws Exception {
+        assertEquals(404, empty(Role.COLLECTOR, "/bins/X99/empty").statusCode());
+    }
+
+    @Test
+    void emptyWithoutId404() throws Exception {
+        assertEquals(404, empty(Role.COLLECTOR, "/bins/empty").statusCode());
+    }
+
+    @Test
+    void staffCannotEmpty403() throws Exception {
+        bins.save(new Bin("B103", "Cafe", BinCondition.GOOD, 91, 1, 14, 11));
+
+        assertEquals(403, empty(Role.STAFF, "/bins/B103/empty").statusCode());
+        assertEquals(91, bins.findById("B103").orElseThrow().fillPercent());
+    }
 }

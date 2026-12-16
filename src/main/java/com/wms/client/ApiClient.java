@@ -65,6 +65,20 @@ public class ApiClient {
         return readBins(getJson("/bins/nearest?point=" + encoded));
     }
 
+    /** bins to empty in visiting order, collectors only */
+    public List<Bin> getRoute() throws IOException, InterruptedException, ApiException {
+        return readBins(getJson("/route"));
+    }
+
+    /** collector marks a bin as emptied. returns the server's message, throws ApiException if the server said no */
+    public String emptyBin(String id) throws IOException, InterruptedException, ApiException {
+        // same encoding as in deleteBin. post without a body: the address already says everything
+        String encoded = URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20");
+        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/bins/" + encoded + "/empty"))
+                .POST(HttpRequest.BodyPublishers.noBody());
+        return messageOrThrow(sendWithToken(request));
+    }
+
     /** 200 = json array of bins, anything else = ApiException with the server's message */
     private List<Bin> readBins(HttpResponse<String> response) throws ApiException {
         if (response.statusCode() != 200) {
