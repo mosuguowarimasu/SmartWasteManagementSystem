@@ -256,5 +256,45 @@ class BinsHandlerTest {
     void notLoggedInCannotAdd401() throws Exception {
         assertEquals(401, add(null, "N05", "Nexus", 10, 20).statusCode());
     }
+    // ---- DELETE ----
+
+    @Test
+    void staffDeletesBin200() throws Exception {
+        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+        bins.save(new Bin("B15", "Kitchen_2", BinCondition.GOOD, 0, 150, 40));
+
+        HttpResponse<String> response = delete(Role.STAFF, "/bins/N05");
+
+        assertEquals(200, response.statusCode());
+        assertNotNull(messageOf(response));
+        assertEquals(List.of("B15"), bins.findAll().stream().map(Bin::id).toList());
+    }
+
+    @Test
+    void deleteUnknownBin404() throws Exception {
+        assertEquals(404, delete(Role.STAFF, "/bins/X99").statusCode());
+    }
+
+    @Test
+    void deleteWithoutId400() throws Exception {
+        assertEquals(400, delete(Role.STAFF, "/bins").statusCode());
+        assertEquals(400, delete(Role.STAFF, "/bins/").statusCode());
+    }
+
+    @Test
+    void collectorCannotDelete403() throws Exception {
+        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+
+        assertEquals(403, delete(Role.COLLECTOR, "/bins/N05").statusCode());
+        assertTrue(bins.findById("N05").isPresent());
+    }
+
+    @Test
+    void notLoggedInCannotDelete401() throws Exception {
+        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 10, 20));
+
+        assertEquals(401, delete(null, "/bins/N05").statusCode());
+        assertTrue(bins.findById("N05").isPresent());
+    }
 
 }
