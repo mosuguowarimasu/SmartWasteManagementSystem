@@ -39,6 +39,22 @@ public class UserService {
         return user;
     }
 
+    /**
+     * makes a staff account if this login is free. used on server start so there is always
+     * someone who can open staff screens. false = login exists, it is left as it is
+     */
+    public synchronized boolean createStaffIfMissing(String login, String password) throws AuthException {
+        validateLogin(login);
+        validatePassword(password);
+
+        if (repository.findByLogin(login).isPresent()) {
+            return false;
+        }
+        byte[] salt = hasher.generateSalt();
+        repository.save(new User(login, Role.STAFF, salt, hasher.hash(password, salt)));
+        return true;
+    }
+
     /** Returns the user if login and password are right, otherwise throws AuthException. */
     public User login(String login, String password) throws AuthException {
         if (login == null || login.isBlank() || password == null || password.isEmpty()) {
