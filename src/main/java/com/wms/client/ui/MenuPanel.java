@@ -24,6 +24,7 @@ public class MenuPanel extends JPanel {
     private static final String MANAGE_BINS_SCREEN = "manageBins";
     private static final String NEAREST_BIN_SCREEN = "nearestBin";
     private static final String ROUTE_SCREEN = "route";
+    private static final String PERMISSIONS_SCREEN = "permissions";
 
     private final JLabel welcomeLabel = new JLabel();
     private final JPanel menu = Ui.formColumn();
@@ -35,6 +36,8 @@ public class MenuPanel extends JPanel {
     private final ManageBinsPanel manageBinsPanel;
     private final NearestBinPanel nearestBinPanel;
     private final OptimalRoutePanel routePanel;
+    private final PermissionsPanel permissionsPanel;
+    private String login = "";
 
     public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
@@ -51,6 +54,7 @@ public class MenuPanel extends JPanel {
         manageBinsPanel = new ManageBinsPanel(api);
         nearestBinPanel = new NearestBinPanel(api);
         routePanel = new OptimalRoutePanel(api);
+        permissionsPanel = new PermissionsPanel(api);
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         screenArea.setOpaque(false);
@@ -59,6 +63,7 @@ public class MenuPanel extends JPanel {
         screenArea.add(manageBinsPanel, MANAGE_BINS_SCREEN);
         screenArea.add(nearestBinPanel, NEAREST_BIN_SCREEN);
         screenArea.add(routePanel, ROUTE_SCREEN);
+        screenArea.add(permissionsPanel, PERMISSIONS_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -78,11 +83,13 @@ public class MenuPanel extends JPanel {
             manageBinsPanel.clear();
             nearestBinPanel.clear();
             routePanel.clear();
+            permissionsPanel.clear();
             onLogout.run();
         });
     }
 
     public void setUser(String login, String role) {
+        this.login = login;
         welcomeLabel.setText("Welcome, " + login + "!");
         buildMenu(role);
         screens.show(screenArea, EMPTY_SCREEN);
@@ -115,7 +122,12 @@ public class MenuPanel extends JPanel {
                 manageBinsPanel.open();
             });
             addNotImplemented("Report alerts");
-            addNotImplemented("Permissions");
+            JButton permissions = addItem("Permissions");
+            permissions.addActionListener(e -> {
+                select(permissions);
+                screens.show(screenArea, PERMISSIONS_SCREEN);
+                permissionsPanel.open(login);
+            });
         }
         // everyone has these
         addNotImplemented("Report bin");
