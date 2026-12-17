@@ -1,4 +1,3 @@
-
 package com.wms.client.ui;
 
 import com.wms.common.Bin;
@@ -9,19 +8,15 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** rows of the optimal route screen, like the prototype plus floor. done is a checkbox */
+/** rows of the optimal route screen, like the prototype plus floor and condition. done is a checkbox */
 class RouteTableModel extends AbstractTableModel {
 
-    private static final String[] COLUMNS = {
-            "Bin ID", "Location", "Floor", "Full (%)", "Condition", "Done"
-    };
-
-    // Done has moved from column 4 to column 5
+    // condition shows why a bin that is not full is in the route (damaged or missing)
+    private static final String[] COLUMNS = {"Bin ID", "Location", "Floor", "Full (%)", "Condition", "Done"};
     private static final int DONE_COLUMN = 5;
 
     private List<Bin> bins = List.of();
     private final Set<String> done = new HashSet<>();
-
     // panel sends the request, the box is ticked only after the server said ok
     private final Consumer<Bin> onTick;
 
@@ -55,7 +50,7 @@ class RouteTableModel extends AbstractTableModel {
         return COLUMNS[column];
     }
 
-    // boolean column is drawn as a checkbox by JTable
+    // boolean column is drawn as a checkbox by jtable
     @Override
     public Class<?> getColumnClass(int column) {
         return switch (column) {
@@ -81,13 +76,12 @@ class RouteTableModel extends AbstractTableModel {
     @Override
     public Object getValueAt(int row, int column) {
         Bin bin = bins.get(row);
-
         return switch (column) {
             case 0 -> bin.id();
             case 1 -> bin.location();
             case 2 -> bin.floor();
             case 3 -> bin.fillPercent();
-            case 4 -> bin.condition().toString();
+            case 4 -> bin.condition().name();
             case DONE_COLUMN -> done.contains(bin.id());
             default -> throw new IllegalArgumentException("No column " + column);
         };

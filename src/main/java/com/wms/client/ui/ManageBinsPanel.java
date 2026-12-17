@@ -22,6 +22,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
@@ -100,7 +101,7 @@ public class ManageBinsPanel extends JPanel {
 
         JPanel form = Ui.formColumn();
         Ui.addRow(form, title, 0, true);
-        Ui.addRow(form, Ui.fieldLabel("Bin ID (e.g. B100):"), 16, false);
+        Ui.addRow(form, Ui.fieldLabel("Bin ID (e.g. B101):"), 16, false);
         Ui.addRow(form, idField, 4, false);
         Ui.addRow(form, Ui.fieldLabel("Location:"), 12, false);
         Ui.addRow(form, locationField, 4, false);
@@ -214,7 +215,7 @@ public class ManageBinsPanel extends JPanel {
     }
 
     private void addBin() {
-        String id = idField.getText().trim();
+        String id = idField.getText().trim().toUpperCase(Locale.ROOT); // b101 is fine too
         String location = locationField.getText().trim();
         Optional<String> error = FormValidator.validateNewBin(id, location, xField.getText(), yField.getText());
         if (error.isPresent()) {
