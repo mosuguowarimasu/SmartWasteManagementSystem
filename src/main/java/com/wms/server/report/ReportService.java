@@ -1,0 +1,79 @@
+package com.wms.server.report;
+
+import com.wms.common.Bin;
+import com.wms.common.BinCondition;
+import com.wms.common.Report;
+import com.wms.common.ReportRequest;
+import com.wms.server.bin.BinRepository;
+import com.wms.server.report.ReportException.Reason;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+
+/** checks a report, saves it and changes the bin right away, so it shows up in the route */
+public class ReportService {
+
+    public static final int MAX_DESCRIPTION_LENGTH = 500;
+    private static final String ID_PREFIX = "R";
+
+    private final ReportRepository reports;
+    private final BinRepository bins;
+
+    public ReportService(ReportRepository reports, BinRepository bins) {
+        this.reports = reports;
+        this.bins = bins;
+    }
+
+    /** reporter comes from the token, never from the body, so nobody can report as someone else */
+    public synchronized Report submit(String reporter, ReportRequest request) throws ReportException {
+        if (request == null || request.binId() == null || request.binId().isBlank()) {
+            throw new ReportException(Reason.INVALID, "Enter a bin ID.");
+        }
+        // null also when the json had a type that is not in the enum, e.g. "BROKEN"
+        if (request.type() == null) {
+            throw new ReportException(Reason.INVALID, "Choose what is wrong: OVERFLOW, DAMAGED or MISSING.");
+        }
+        String description = request.description() == null ? "" : request.description().trim();
+        if (description.length() > MAX_DESCRIPTION_LENGTH) {
+            throw new ReportException(Reason.INVALID,
+                    "Description must be at most " + MAX_DESCRIPTION_LENGTH + " characters.");
+        }
+
+        Optional<Bin> found = bins.findById(request.binId().trim());
+        if (found.isEmpty()) {
+            throw new ReportException(Reason.BIN_NOT_FOUND, "Bin " + request.binId().trim() + " not found.");
+        }
+        Bin bin = found.get();
+
+        // change the bin first: route and nearest bin see the problem immediately
+        bins.save(switch (request.type()) {
+            case OVERFLOW -> withState(bin, bin.condition(), 100);
+            case DAMAGED -> withState(bin, BinCondition.DAMAGED, bin.fillPercent());
+            case MISSING -> withState(bin, BinCondition.MISSING, bin.fillPercent());
+        });
+
+        String created = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).toString();
+        Report report = new Report(nextId(), bin.id(), request.type(), description, reporter, created);
+        reports.add(report);
+        return report;
+    }
+
+    private static Bin withState(Bin bin, BinCondition condition, int fillPercent) {
+        return new Bin(bin.id(), bin.location(), condition, fillPercent, bin.floor(), bin.x(), bin.y());
+    }
+
+    // R1, R2, ... one more than the biggest number used so far
+    private String nextId() {
+        List<Report> all = reports.findAll();
+        int max = 0;
+        for (Report report : all) {
+            try {
+                max = Math.max(max, Integer.parseInt(report.id().substring(ID_PREFIX.length())));
+            } catch (RuntimeException ignored) { // id in another format, skip it
+            }
+        }
+        return ID_PREFIX + (max + 1);
+    }
+}

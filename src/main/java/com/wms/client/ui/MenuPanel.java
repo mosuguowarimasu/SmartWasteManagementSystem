@@ -26,6 +26,7 @@ public class MenuPanel extends JPanel {
     private static final String ROUTE_SCREEN = "route";
     private static final String PERMISSIONS_SCREEN = "permissions";
     private static final String TIPS_SCREEN = "tips";
+    private static final String REPORT_SCREEN = "report";
 
     private final JLabel welcomeLabel = new JLabel();
     private final JPanel menu = Ui.formColumn();
@@ -40,6 +41,7 @@ public class MenuPanel extends JPanel {
     private final PermissionsPanel permissionsPanel;
     private String login = "";
     private final RecyclingTipsPanel recyclingTipsPanel;
+    private final ReportBinPanel reportBinPanel;
 
     public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
@@ -58,6 +60,7 @@ public class MenuPanel extends JPanel {
         routePanel = new OptimalRoutePanel(api);
         permissionsPanel = new PermissionsPanel(api);
         recyclingTipsPanel = new RecyclingTipsPanel();
+        reportBinPanel = new ReportBinPanel(api);
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         screenArea.setOpaque(false);
@@ -68,6 +71,7 @@ public class MenuPanel extends JPanel {
         screenArea.add(routePanel, ROUTE_SCREEN);
         screenArea.add(permissionsPanel, PERMISSIONS_SCREEN);
         screenArea.add(recyclingTipsPanel, TIPS_SCREEN);
+        screenArea.add(reportBinPanel, REPORT_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -88,6 +92,7 @@ public class MenuPanel extends JPanel {
             nearestBinPanel.clear();
             routePanel.clear();
             permissionsPanel.clear();
+            reportBinPanel.clear();
             onLogout.run();
         });
     }
@@ -134,7 +139,12 @@ public class MenuPanel extends JPanel {
             });
         }
         // everyone has these
-        addNotImplemented("Report bin");
+        JButton report = addItem("Report bin");
+        report.addActionListener(e -> {
+            select(report);
+            screens.show(screenArea, REPORT_SCREEN);
+            reportBinPanel.open();
+        });
         JButton nearestBin = addItem("Nearest bin");
         nearestBin.addActionListener(e -> {
             select(nearestBin);

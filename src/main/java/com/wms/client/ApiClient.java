@@ -9,6 +9,8 @@ import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
 import com.wms.common.MessageResponse;
 import com.wms.common.RegisterRequest;
+import com.wms.common.ReportRequest;
+import com.wms.common.ReportType;
 import com.wms.common.UserInfo;
 
 import java.io.IOException;
@@ -134,6 +136,15 @@ public class ApiClient {
         HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/users/" + encoded + "/role"))
                 .header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(new ChangeRoleRequest(role))));
+        return messageOrThrow(sendWithToken(request));
+    }
+
+    /** any role reports a problem with a bin. returns the server's message, throws ApiException if the server said no */
+    public String reportBin(String binId, ReportType type, String description)
+            throws IOException, InterruptedException, ApiException {
+        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/reports"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(new ReportRequest(binId, type, description))));
         return messageOrThrow(sendWithToken(request));
     }
 

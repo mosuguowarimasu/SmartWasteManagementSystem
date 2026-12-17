@@ -12,8 +12,11 @@ import com.wms.server.http.LoginHandler;
 import com.wms.server.http.LogoutHandler;
 import com.wms.server.http.NearestBinHandler;
 import com.wms.server.http.RegisterHandler;
+import com.wms.server.http.ReportsHandler;
 import com.wms.server.http.RouteHandler;
 import com.wms.server.http.UsersHandler;
+import com.wms.server.report.ReportRepository;
+import com.wms.server.report.ReportService;
 import com.wms.server.user.UserService;
 
 import java.io.IOException;
@@ -23,7 +26,8 @@ public class WmsServer {
 
     private final HttpServer server;
 
-    public WmsServer(int port, UserService userService, BinRepository bins) throws IOException {
+    public WmsServer(int port, UserService userService, BinRepository bins, ReportRepository reports)
+            throws IOException {
         SessionStore sessions = new SessionStore();
         AuthCheck guard = new AuthCheck(sessions);
         server = HttpServer.create(new InetSocketAddress(port), 0);
@@ -36,6 +40,7 @@ public class WmsServer {
                 new NearestBinHandler(bins, guard, new NearestBinFinder(new EuclideanDistance())));
         server.createContext("/route", new RouteHandler(bins, guard, new RoutePlanner(new EuclideanDistance())));
         server.createContext("/users", new UsersHandler(userService, sessions, guard));
+        server.createContext("/reports", new ReportsHandler(new ReportService(reports, bins), guard));
     }
 
     public void start() {
