@@ -59,7 +59,15 @@ public class JsonReportRepository implements ReportRepository {
 
     @Override
     public synchronized boolean update(Report report) {
-        return false; // todo
+        List<Report> reports = findAll();
+        for (int i = 0; i < reports.size(); i++) {
+            if (reports.get(i).id().equalsIgnoreCase(report.id())) {
+                reports.set(i, report);
+                writeAll(reports);
+                return true;
+            }
+        }
+        return false; // nothing found = file stays untouched
     }
 
     private void writeAll(List<Report> reports) {

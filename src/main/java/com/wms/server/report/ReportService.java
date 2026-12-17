@@ -62,12 +62,34 @@ public class ReportService {
 
     /** reports staff still has to deal with, oldest first */
     public List<Report> openReports() {
-        return List.of(); // todo
+        return reports.findAll().stream().filter(report -> !report.resolved()).toList();
     }
 
     /** staff marked the report fixed: report leaves the list and the bin is put right */
     public synchronized Report resolve(String id) throws ReportException {
-        return null; // todo
+        Report report = reports.findAll().stream()
+                .filter(r -> r.id().equalsIgnoreCase(id))
+                .findFirst()
+                .orElseThrow(() -> new ReportException(Reason.REPORT_NOT_FOUND, "Report " + id + " not found."));
+        if (report.resolved()) {
+            // two staff pressed mark fixed at the same time, or an old list
+            throw new ReportException(Reason.ALREADY_RESOLVED, "Report " + report.id() + " is already fixed.");
+        }
+
+        // undo what the report did. bin may be deleted by now, then only the report is closed
+        Optional<Bin> found = bins.findById(report.binId());
+        if (found.isPresent()) {
+            Bin bin = found.get();
+            bins.save(switch (report.type()) {
+                case OVERFLOW -> withState(bin, bin.condition(), 0); // rubbish taken away
+                case DAMAGED, MISSING -> withState(bin, BinCondition.GOOD, bin.fillPercent()); // repaired or replaced
+            });
+        }
+
+        Report fixed = new Report(report.id(), report.binId(), report.type(), report.description(),
+                report.reporter(), report.created(), true);
+        reports.update(fixed);
+        return fixed;
     }
 
     private static Bin withState(Bin bin, BinCondition condition, int fillPercent) {
