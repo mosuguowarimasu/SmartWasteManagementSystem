@@ -1,5 +1,6 @@
 package com.wms.server;
 
+import com.wms.common.SensorConfig;
 import com.wms.server.bin.BinRepository;
 import com.wms.server.bin.CsvBinRepository;
 import com.wms.server.report.JsonReportRepository;
@@ -35,6 +36,9 @@ public class ServerMain {
         WmsServer server = new WmsServer(port, userService, bins, reports);
         server.start();
         System.out.println("WMS server started on port " + server.getPort());
+        if (SensorConfig.DEFAULT_KEY.equals(SensorConfig.key())) {
+            System.out.println("Sensors use the default key, set SENSOR_KEY to change it");
+        }
     }
 
     private static void createDefaultStaff(UserService userService) {
