@@ -1,6 +1,9 @@
 package com.wms.common;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,5 +45,20 @@ class BinTest {
     void floorAboveLastRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Bin("B401", "Roof", BinCondition.GOOD, 10, 4, 1, 1));
+    }
+
+    // ---- id format ----
+
+    @ParameterizedTest
+    @ValueSource(strings = {"B101", "N305"})
+    void idFormatAccepted(String id) {
+        assertTrue(Bin.isValidId(id));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"N05", "B1011", "b101", "BB10", "B 01", "B10/"})
+    void idFormatRejected(String id) {
+        assertFalse(Bin.isValidId(id));
     }
 }

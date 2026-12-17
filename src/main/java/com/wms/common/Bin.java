@@ -11,6 +11,14 @@ public record Bin(String id, String location, BinCondition condition, int fillPe
     public static final int MIN_FLOOR = 1;
     public static final int MAX_FLOOR = 3;
 
+    // one format for new bins, same as in the seed file
+    public static final String ID_RULE = "Bin ID must be one capital letter and three digits, e.g. B101.";
+
+    /** checked when a bin is added, not in the constructor, so bins already saved still load */
+    public static boolean isValidId(String id) {
+        return true; // todo
+    }
+
     // runs on every new Bin, also when gson reads one from json
     public Bin {
         if (id == null || id.isBlank()) {
