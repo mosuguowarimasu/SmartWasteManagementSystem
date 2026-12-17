@@ -9,6 +9,7 @@ import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
 import com.wms.common.MessageResponse;
 import com.wms.common.RegisterRequest;
+import com.wms.common.Report;
 import com.wms.common.ReportRequest;
 import com.wms.common.ReportType;
 import com.wms.common.UserInfo;
@@ -145,6 +146,29 @@ public class ApiClient {
         HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/reports"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(new ReportRequest(binId, type, description))));
+        return messageOrThrow(sendWithToken(request));
+    }
+
+    /** open reports for report alerts, staff only */
+    public List<Report> getOpenReports() throws IOException, InterruptedException, ApiException {
+        HttpResponse<String> response = getJson("/reports");
+        if (response.statusCode() != 200) {
+            throw new ApiException(response.statusCode(), extractMessage(response));
+        }
+        try {
+            Report[] reports = gson.fromJson(response.body(), Report[].class);
+            return reports == null ? List.of() : List.of(reports);
+        } catch (RuntimeException e) { // not json, or null inside the array
+            throw new ApiException(response.statusCode(), "Unexpected response from server.");
+        }
+    }
+
+    /** staff marks a report fixed. returns the server's message, throws ApiException if the server said no */
+    public String resolveReport(String id) throws IOException, InterruptedException, ApiException {
+        // same as emptyBin: post without a body, the address says everything
+        String encoded = URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20");
+        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/reports/" + encoded + "/resolve"))
+                .POST(HttpRequest.BodyPublishers.noBody());
         return messageOrThrow(sendWithToken(request));
     }
 

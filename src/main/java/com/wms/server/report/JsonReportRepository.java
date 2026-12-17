@@ -57,6 +57,19 @@ public class JsonReportRepository implements ReportRepository {
         writeAll(reports);
     }
 
+    @Override
+    public synchronized boolean update(Report report) {
+        List<Report> reports = findAll();
+        for (int i = 0; i < reports.size(); i++) {
+            if (reports.get(i).id().equalsIgnoreCase(report.id())) {
+                reports.set(i, report);
+                writeAll(reports);
+                return true;
+            }
+        }
+        return false; // nothing found = file stays untouched
+    }
+
     private void writeAll(List<Report> reports) {
         try {
             // same as the csv repositories: temp file first, then swap

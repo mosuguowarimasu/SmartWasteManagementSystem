@@ -27,6 +27,7 @@ public class MenuPanel extends JPanel {
     private static final String PERMISSIONS_SCREEN = "permissions";
     private static final String TIPS_SCREEN = "tips";
     private static final String REPORT_SCREEN = "report";
+    private static final String ALERTS_SCREEN = "alerts";
 
     private final JLabel welcomeLabel = new JLabel();
     private final JPanel menu = Ui.formColumn();
@@ -42,6 +43,7 @@ public class MenuPanel extends JPanel {
     private String login = "";
     private final RecyclingTipsPanel recyclingTipsPanel;
     private final ReportBinPanel reportBinPanel;
+    private final ReportAlertsPanel reportAlertsPanel;
 
     public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
@@ -61,6 +63,7 @@ public class MenuPanel extends JPanel {
         permissionsPanel = new PermissionsPanel(api);
         recyclingTipsPanel = new RecyclingTipsPanel();
         reportBinPanel = new ReportBinPanel(api);
+        reportAlertsPanel = new ReportAlertsPanel(api);
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         screenArea.setOpaque(false);
@@ -72,6 +75,7 @@ public class MenuPanel extends JPanel {
         screenArea.add(permissionsPanel, PERMISSIONS_SCREEN);
         screenArea.add(recyclingTipsPanel, TIPS_SCREEN);
         screenArea.add(reportBinPanel, REPORT_SCREEN);
+        screenArea.add(reportAlertsPanel, ALERTS_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -93,6 +97,7 @@ public class MenuPanel extends JPanel {
             routePanel.clear();
             permissionsPanel.clear();
             reportBinPanel.clear();
+            reportAlertsPanel.clear();
             onLogout.run();
         });
     }
@@ -130,7 +135,12 @@ public class MenuPanel extends JPanel {
                 screens.show(screenArea, MANAGE_BINS_SCREEN);
                 manageBinsPanel.open();
             });
-            addNotImplemented("Report alerts");
+            JButton alerts = addItem("Report alerts");
+            alerts.addActionListener(e -> {
+                select(alerts);
+                screens.show(screenArea, ALERTS_SCREEN);
+                reportAlertsPanel.open(); // reports come all the time, so always fresh
+            });
             JButton permissions = addItem("Permissions");
             permissions.addActionListener(e -> {
                 select(permissions);
@@ -167,13 +177,6 @@ public class MenuPanel extends JPanel {
         Ui.addRow(menu, button, menuButtons.isEmpty() ? 24 : 12, false);
         menuButtons.add(button);
         return button;
-    }
-
-    // features that are not implemented yet: visible but disabled
-    private void addNotImplemented(String text) {
-        JButton button = addItem(text);
-        button.setEnabled(false);
-        button.setToolTipText("Not implemented yet");
     }
 
     /** highlights the chosen item like in the prototype */
