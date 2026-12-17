@@ -2,6 +2,8 @@ package com.wms.server;
 
 import com.wms.server.bin.BinRepository;
 import com.wms.server.bin.CsvBinRepository;
+import com.wms.server.report.JsonReportRepository;
+import com.wms.server.report.ReportRepository;
 import com.wms.server.user.AuthException;
 import com.wms.server.user.CsvUserRepository;
 import com.wms.server.user.PasswordHasher;
@@ -27,9 +29,10 @@ public class ServerMain {
                 new CsvUserRepository(dataDir.resolve("users.csv")), new PasswordHasher());
         createDefaultStaff(userService);
         BinRepository bins = createBinRepository(dataDir.resolve("bins.csv"));
+        ReportRepository reports = new JsonReportRepository(dataDir.resolve("reports.json"));
 
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
-        WmsServer server = new WmsServer(port, userService, bins);
+        WmsServer server = new WmsServer(port, userService, bins, reports);
         server.start();
         System.out.println("WMS server started on port " + server.getPort());
     }
