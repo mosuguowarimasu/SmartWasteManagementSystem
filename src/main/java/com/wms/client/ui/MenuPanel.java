@@ -67,6 +67,7 @@ public class MenuPanel extends JPanel {
         screenArea.add(manageBinsPanel, MANAGE_BINS_SCREEN);
         screenArea.add(nearestBinPanel, NEAREST_BIN_SCREEN);
         screenArea.add(routePanel, ROUTE_SCREEN);
+        screenArea.add(permissionsPanel, PERMISSIONS_SCREEN);
         screenArea.add(recyclingTipsPanel, TIPS_SCREEN);
         screenArea.add(permissionsPanel, PERMISSIONS_SCREEN);
 
