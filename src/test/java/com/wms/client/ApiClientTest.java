@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.wms.common.AddBinRequest;
 import com.wms.common.Bin;
 import com.wms.common.BinCondition;
+import com.wms.common.UserInfo;
 import com.google.gson.Gson;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,12 @@ class ApiClientTest {
     private int nearestStatus;
     private String nearestAnswer;
     private final List<String> routeHeaders = new CopyOnWriteArrayList<>();
+    // "METHOD /path", body and authorization header of every request to /users
+    private final List<String> usersRequests = new CopyOnWriteArrayList<>();
+    private final List<String> usersBodies = new CopyOnWriteArrayList<>();
+    private final List<String> usersHeaders = new CopyOnWriteArrayList<>();
+    private int usersStatus;
+    private String usersAnswer;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -72,6 +79,15 @@ class ApiClientTest {
             String header = exchange.getRequestHeaders().getFirst("Authorization");
             routeHeaders.add(header == null ? "none" : header);
             answer(exchange, 200, binsAnswer);
+        });
+        usersStatus = 200;
+        usersAnswer = "[{\"login\":\"staff\",\"role\":\"STAFF\"},{\"login\":\"winston12\",\"role\":\"USER\"}]";
+        server.createContext("/users", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            usersHeaders.add(header == null ? "none" : header);
+            usersRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath());
+            usersBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            answer(exchange, usersStatus, usersAnswer);
         });
         server.start();
         api = new ApiClient("http://127.0.0.1:" + server.getAddress().getPort());
@@ -248,5 +264,36 @@ class ApiClientTest {
         assertEquals("Bin B103 emptied.", api.emptyBin("B103"));
         assertEquals(List.of("POST /bins/B103/empty"), binsRequests);
         assertEquals(List.of("Bearer abc123"), binsHeaders);
+    }
+
+    @Test
+    void getUsersSendsTokenAndReadsList() throws Exception {
+        api.login("alex", "passw1234");
+
+        assertEquals(List.of(new UserInfo("staff", "STAFF"), new UserInfo("winston12", "USER")), api.getUsers());
+        assertEquals(List.of("GET /users"), usersRequests);
+        assertEquals(List.of("Bearer abc123"), usersHeaders);
+    }
+
+    @Test
+    void changeRoleSendsPutWithRoleAndToken() throws Exception {
+        api.login("alex", "passw1234");
+        usersAnswer = "{\"message\":\"Role of winston12 changed to COLLECTOR.\"}";
+
+        assertEquals("Role of winston12 changed to COLLECTOR.", api.changeRole("winston12", "COLLECTOR"));
+        assertEquals(List.of("PUT /users/winston12/role"), usersRequests);
+        assertEquals(List.of("{\"role\":\"COLLECTOR\"}"), usersBodies);
+        assertEquals(List.of("Bearer abc123"), usersHeaders);
+    }
+
+    @Test
+    void changeOwnRoleGivesApiExceptionWithServerMessage() throws Exception {
+        usersStatus = 409;
+        usersAnswer = "{\"message\":\"You cannot change your own role.\"}";
+
+        ApiException ex = assertThrows(ApiException.class, () -> api.changeRole("staff", "USER"));
+
+        assertEquals(409, ex.getStatus());
+        assertEquals("You cannot change your own role.", ex.getMessage());
     }
 }

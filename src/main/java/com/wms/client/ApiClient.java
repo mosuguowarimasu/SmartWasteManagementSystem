@@ -4,10 +4,12 @@ import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.wms.common.AddBinRequest;
 import com.wms.common.Bin;
+import com.wms.common.ChangeRoleRequest;
 import com.wms.common.LoginRequest;
 import com.wms.common.LoginResponse;
 import com.wms.common.MessageResponse;
 import com.wms.common.RegisterRequest;
+import com.wms.common.UserInfo;
 
 import java.io.IOException;
 import java.net.URI;
@@ -108,6 +110,30 @@ public class ApiClient {
         // space a "+", which in a path is a real plus, so swap it for %20
         String encoded = URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20");
         HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/bins/" + encoded)).DELETE();
+        return messageOrThrow(sendWithToken(request));
+    }
+
+    /** every login with its role, staff only */
+    public List<UserInfo> getUsers() throws IOException, InterruptedException, ApiException {
+        HttpResponse<String> response = getJson("/users");
+        if (response.statusCode() != 200) {
+            throw new ApiException(response.statusCode(), extractMessage(response));
+        }
+        try {
+            UserInfo[] users = gson.fromJson(response.body(), UserInfo[].class);
+            return users == null ? List.of() : List.of(users);
+        } catch (RuntimeException e) { // not json, or null inside the array
+            throw new ApiException(response.statusCode(), "Unexpected response from server.");
+        }
+    }
+
+    /** staff gives the user a new role. returns the server's message, throws ApiException if the server said no */
+    public String changeRole(String login, String role) throws IOException, InterruptedException, ApiException {
+        // login goes into the address, so encode it like the bin id
+        String encoded = URLEncoder.encode(login, StandardCharsets.UTF_8).replace("+", "%20");
+        HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve("/users/" + encoded + "/role"))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(new ChangeRoleRequest(role))));
         return messageOrThrow(sendWithToken(request));
     }
 
