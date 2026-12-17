@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.wms.common.AddBinRequest;
 import com.wms.common.Bin;
 import com.wms.common.BinCondition;
+import com.wms.common.Report;
 import com.wms.common.ReportType;
 import com.wms.common.UserInfo;
 import com.google.gson.Gson;
@@ -49,6 +50,8 @@ class ApiClientTest {
     private String usersAnswer;
     private final List<String> reportsBodies = new CopyOnWriteArrayList<>();
     private final List<String> reportsHeaders = new CopyOnWriteArrayList<>();
+    private final List<String> reportsRequests = new CopyOnWriteArrayList<>();
+    private String reportsAnswer;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -92,11 +95,13 @@ class ApiClientTest {
             usersBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             answer(exchange, usersStatus, usersAnswer);
         });
+        reportsAnswer = "{\"message\":\"Report R1 for bin B103 sent.\"}";
         server.createContext("/reports", exchange -> {
             String header = exchange.getRequestHeaders().getFirst("Authorization");
             reportsHeaders.add(header == null ? "none" : header);
             reportsBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            answer(exchange, 201, "{\"message\":\"Report R1 for bin B103 sent.\"}");
+            reportsRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath());
+            answer(exchange, 200, reportsAnswer);
         });
         server.start();
         api = new ApiClient("http://127.0.0.1:" + server.getAddress().getPort());
@@ -314,5 +319,26 @@ class ApiClientTest {
         assertEquals(List.of("{\"binId\":\"B103\",\"type\":\"OVERFLOW\",\"description\":\"full, again\"}"),
                 reportsBodies);
         assertEquals(List.of("Bearer abc123"), reportsHeaders);
+    }
+
+    @Test
+    void getOpenReportsSendsTokenAndReadsList() throws Exception {
+        api.login("alex", "passw1234");
+        reportsAnswer = "[{\"id\":\"R1\",\"binId\":\"B103\",\"type\":\"DAMAGED\",\"description\":\"lid broken\","
+                + "\"reporter\":\"winston12\",\"created\":\"2026-12-17T10:15\",\"resolved\":false}]";
+
+        assertEquals(List.of(new Report("R1", "B103", ReportType.DAMAGED, "lid broken", "winston12",
+                "2026-12-17T10:15", false)), api.getOpenReports());
+        assertEquals(List.of("GET /reports"), reportsRequests);
+        assertEquals(List.of("Bearer abc123"), reportsHeaders);
+    }
+
+    @Test
+    void resolveReportSendsPostToResolveAddress() throws Exception {
+        api.login("alex", "passw1234");
+        reportsAnswer = "{\"message\":\"Report R1 fixed, bin B103 is back in order.\"}";
+
+        assertEquals("Report R1 fixed, bin B103 is back in order.", api.resolveReport("R1"));
+        assertEquals(List.of("POST /reports/R1/resolve"), reportsRequests);
     }
 }
