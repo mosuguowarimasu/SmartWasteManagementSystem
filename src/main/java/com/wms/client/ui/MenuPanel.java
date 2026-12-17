@@ -18,7 +18,6 @@ public class MenuPanel extends JPanel {
     // role names as the server sends them
     private static final String COLLECTOR = "COLLECTOR";
     private static final String STAFF = "STAFF";
-    private static final String USER = "USER";
 
     private static final String EMPTY_SCREEN = "empty";
     private static final String BINS_INFO_SCREEN = "binsInfo";
@@ -69,7 +68,6 @@ public class MenuPanel extends JPanel {
         screenArea.add(routePanel, ROUTE_SCREEN);
         screenArea.add(permissionsPanel, PERMISSIONS_SCREEN);
         screenArea.add(recyclingTipsPanel, TIPS_SCREEN);
-        screenArea.add(permissionsPanel, PERMISSIONS_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -143,16 +141,11 @@ public class MenuPanel extends JPanel {
             screens.show(screenArea, NEAREST_BIN_SCREEN);
         });
 
-        // Only users can access recycling tips
-        if (USER.equals(role)) {
-
-            JButton tips = addItem("Tips");
-
-            tips.addActionListener(e -> {
-                select(tips);
-                screens.show(screenArea, TIPS_SCREEN);
-            });
-        }
+        JButton tips = addItem("Tips");
+        tips.addActionListener(e -> {
+            select(tips);
+            screens.show(screenArea, TIPS_SCREEN);
+        });
 
         Ui.addRow(menu, logoutButton, 60, true);
         menu.revalidate(); // menu changed after the window was shown, so lay it out again
