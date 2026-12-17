@@ -13,6 +13,7 @@ import com.wms.server.http.LogoutHandler;
 import com.wms.server.http.NearestBinHandler;
 import com.wms.server.http.RegisterHandler;
 import com.wms.server.http.RouteHandler;
+import com.wms.server.http.UsersHandler;
 import com.wms.server.user.UserService;
 
 import java.io.IOException;
@@ -34,6 +35,7 @@ public class WmsServer {
         server.createContext("/bins/nearest",
                 new NearestBinHandler(bins, guard, new NearestBinFinder(new EuclideanDistance())));
         server.createContext("/route", new RouteHandler(bins, guard, new RoutePlanner(new EuclideanDistance())));
+        server.createContext("/users", new UsersHandler(userService, sessions, guard));
     }
 
     public void start() {
