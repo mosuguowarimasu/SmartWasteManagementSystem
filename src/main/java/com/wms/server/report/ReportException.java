@@ -5,7 +5,9 @@ public class ReportException extends Exception {
 
     public enum Reason {
         INVALID,
-        BIN_NOT_FOUND
+        BIN_NOT_FOUND,
+        REPORT_NOT_FOUND,
+        ALREADY_RESOLVED
     }
 
     private final Reason reason;

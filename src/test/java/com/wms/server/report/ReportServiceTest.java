@@ -87,4 +87,41 @@ class ReportServiceTest {
         service.submit("winston12", new ReportRequest("B103", ReportType.OVERFLOW,
                 "a".repeat(ReportService.MAX_DESCRIPTION_LENGTH)));
     }
+
+    // ---- report alerts ----
+
+    @Test
+    void resolvingOverflowEmptiesBinAndHidesReport() throws Exception {
+        Report report = service.submit("winston12", new ReportRequest("B103", ReportType.OVERFLOW, null));
+        Report other = service.submit("winston12", new ReportRequest("B201", ReportType.DAMAGED, null));
+
+        service.resolve(report.id());
+
+        assertEquals(0, bin("B103").fillPercent());
+        assertEquals(List.of(other), service.openReports());
+        // resolved report stays in the file, so the next id is still new
+        assertEquals("R3", service.submit("winston12", new ReportRequest("B103", ReportType.MISSING, null)).id());
+    }
+
+    @Test
+    void resolvingDamagedOrMissingRepairsBin() throws Exception {
+        service.resolve(service.submit("winston12", new ReportRequest("B103", ReportType.DAMAGED, null)).id());
+        service.resolve(service.submit("winston12", new ReportRequest("B201", ReportType.MISSING, null)).id());
+
+        assertEquals(BinCondition.GOOD, bin("B103").condition());
+        assertEquals(30, bin("B103").fillPercent()); // fill is not touched
+        assertEquals(BinCondition.GOOD, bin("B201").condition());
+        assertEquals(List.of(), service.openReports());
+    }
+
+    @Test
+    void unknownOrAlreadyResolvedReportIsRejected() throws Exception {
+        Report report = service.submit("winston12", new ReportRequest("B103", ReportType.OVERFLOW, null));
+        service.resolve(report.id());
+
+        assertEquals(ReportException.Reason.REPORT_NOT_FOUND,
+                assertThrows(ReportException.class, () -> service.resolve("R99")).getReason());
+        assertEquals(ReportException.Reason.ALREADY_RESOLVED,
+                assertThrows(ReportException.class, () -> service.resolve(report.id())).getReason());
+    }
 }

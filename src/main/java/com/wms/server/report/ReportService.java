@@ -55,9 +55,19 @@ public class ReportService {
         });
 
         String created = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).toString();
-        Report report = new Report(nextId(), bin.id(), request.type(), description, reporter, created);
+        Report report = new Report(nextId(), bin.id(), request.type(), description, reporter, created, false);
         reports.add(report);
         return report;
+    }
+
+    /** reports staff still has to deal with, oldest first */
+    public List<Report> openReports() {
+        return List.of(); // todo
+    }
+
+    /** staff marked the report fixed: report leaves the list and the bin is put right */
+    public synchronized Report resolve(String id) throws ReportException {
+        return null; // todo
     }
 
     private static Bin withState(Bin bin, BinCondition condition, int fillPercent) {

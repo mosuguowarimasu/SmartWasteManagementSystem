@@ -57,6 +57,11 @@ public class JsonReportRepository implements ReportRepository {
         writeAll(reports);
     }
 
+    @Override
+    public synchronized boolean update(Report report) {
+        return false; // todo
+    }
+
     private void writeAll(List<Report> reports) {
         try {
             // same as the csv repositories: temp file first, then swap

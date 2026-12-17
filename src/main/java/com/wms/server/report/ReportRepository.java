@@ -10,4 +10,7 @@ public interface ReportRepository {
     List<Report> findAll();
 
     void add(Report report);
+
+    /** replaces the report with the same id. false = no such report */
+    boolean update(Report report);
 }
