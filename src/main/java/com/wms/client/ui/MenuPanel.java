@@ -18,12 +18,14 @@ public class MenuPanel extends JPanel {
     // role names as the server sends them
     private static final String COLLECTOR = "COLLECTOR";
     private static final String STAFF = "STAFF";
+    private static final String USER = "USER";
 
     private static final String EMPTY_SCREEN = "empty";
     private static final String BINS_INFO_SCREEN = "binsInfo";
     private static final String MANAGE_BINS_SCREEN = "manageBins";
     private static final String NEAREST_BIN_SCREEN = "nearestBin";
     private static final String ROUTE_SCREEN = "route";
+    private static final String TIPS_SCREEN = "tips";
 
     private final JLabel welcomeLabel = new JLabel();
     private final JPanel menu = Ui.formColumn();
@@ -35,6 +37,7 @@ public class MenuPanel extends JPanel {
     private final ManageBinsPanel manageBinsPanel;
     private final NearestBinPanel nearestBinPanel;
     private final OptimalRoutePanel routePanel;
+    private final RecyclingTipsPanel recyclingTipsPanel;
 
     public MenuPanel(ApiClient api, Runnable onLogout) {
         setBackground(Ui.BACKGROUND);
@@ -51,6 +54,7 @@ public class MenuPanel extends JPanel {
         manageBinsPanel = new ManageBinsPanel(api);
         nearestBinPanel = new NearestBinPanel(api);
         routePanel = new OptimalRoutePanel(api);
+        recyclingTipsPanel = new RecyclingTipsPanel();
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         screenArea.setOpaque(false);
@@ -59,6 +63,7 @@ public class MenuPanel extends JPanel {
         screenArea.add(manageBinsPanel, MANAGE_BINS_SCREEN);
         screenArea.add(nearestBinPanel, NEAREST_BIN_SCREEN);
         screenArea.add(routePanel, ROUTE_SCREEN);
+        screenArea.add(recyclingTipsPanel, TIPS_SCREEN);
 
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
@@ -124,7 +129,17 @@ public class MenuPanel extends JPanel {
             select(nearestBin);
             screens.show(screenArea, NEAREST_BIN_SCREEN);
         });
-        addNotImplemented("Tips");
+
+        // Only users can access recycling tips
+        if (USER.equals(role)) {
+
+            JButton tips = addItem("Tips");
+
+            tips.addActionListener(e -> {
+                select(tips);
+                screens.show(screenArea, TIPS_SCREEN);
+            });
+        }
 
         Ui.addRow(menu, logoutButton, 60, true);
         menu.revalidate(); // menu changed after the window was shown, so lay it out again
