@@ -40,7 +40,7 @@ public class RecyclingTipsPanel extends JPanel {
                 "Recycle glass in the blue recycling caddy.");
 
         addTip(tipsContainer, "Food Waste",
-                "Place food wast in the brown food waste caddy.");
+                "Place food waste in the brown food waste caddy.");
 
         addTip(tipsContainer, "Batteries",
                 "Take used batteries to designated battery recycling points.");
