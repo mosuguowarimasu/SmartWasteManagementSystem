@@ -53,6 +53,17 @@ public final class FormValidator {
         return Optional.empty();
     }
 
+    /** maxDescription comes from the server's limit, so both sides use the same number */
+    public static Optional<String> validateReport(String binId, String description, int maxDescription) {
+        if (binId == null || binId.isBlank()) {
+            return Optional.of("Enter a bin ID.");
+        }
+        if (description != null && description.trim().length() > maxDescription) {
+            return Optional.of("Description must be at most " + maxDescription + " characters.");
+        }
+        return Optional.empty();
+    }
+
     private static boolean isWholeNumber(String text) {
         if (text == null) {
             return false;
