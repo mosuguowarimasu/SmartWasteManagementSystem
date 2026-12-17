@@ -2,6 +2,7 @@ package com.wms.server.user;
 
 import com.wms.server.user.AuthException.Reason;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -53,6 +54,24 @@ public class UserService {
         byte[] salt = hasher.generateSalt();
         repository.save(new User(login, Role.STAFF, salt, hasher.hash(password, salt)));
         return true;
+    }
+
+    /** every user for the permissions screen */
+    public List<User> allUsers() {
+        return repository.findAll();
+    }
+
+    /**
+     * staff gives another user a new role. staff cant change their own role,
+     * otherwise the last staff could lock everyone out of permissions
+     */
+    public synchronized void changeRole(String staffLogin, String login, Role role) throws AuthException {
+        if (staffLogin.equalsIgnoreCase(login)) {
+            throw new AuthException(Reason.OWN_ROLE, "You cannot change your own role.");
+        }
+        if (!repository.updateRole(login, role)) {
+            throw new AuthException(Reason.USER_NOT_FOUND, "User " + login + " not found.");
+        }
     }
 
     /** Returns the user if login and password are right, otherwise throws AuthException. */

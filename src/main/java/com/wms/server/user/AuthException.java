@@ -10,7 +10,10 @@ public class AuthException extends Exception {
         LOGIN_TAKEN,
         // login
         MISSING_CREDENTIALS,
-        INVALID_CREDENTIALS
+        INVALID_CREDENTIALS,
+        // permissions
+        USER_NOT_FOUND,
+        OWN_ROLE
     }
 
     private final Reason reason;
