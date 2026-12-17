@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.wms.common.AddBinRequest;
 import com.wms.common.Bin;
 import com.wms.common.BinCondition;
+import com.wms.common.ReportType;
 import com.wms.common.UserInfo;
 import com.google.gson.Gson;
 import org.junit.jupiter.api.AfterEach;
@@ -46,6 +47,8 @@ class ApiClientTest {
     private final List<String> usersHeaders = new CopyOnWriteArrayList<>();
     private int usersStatus;
     private String usersAnswer;
+    private final List<String> reportsBodies = new CopyOnWriteArrayList<>();
+    private final List<String> reportsHeaders = new CopyOnWriteArrayList<>();
 
     @BeforeEach
     void setUp() throws Exception {
@@ -88,6 +91,12 @@ class ApiClientTest {
             usersRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath());
             usersBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             answer(exchange, usersStatus, usersAnswer);
+        });
+        server.createContext("/reports", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            reportsHeaders.add(header == null ? "none" : header);
+            reportsBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            answer(exchange, 201, "{\"message\":\"Report R1 for bin B103 sent.\"}");
         });
         server.start();
         api = new ApiClient("http://127.0.0.1:" + server.getAddress().getPort());
@@ -295,5 +304,15 @@ class ApiClientTest {
 
         assertEquals(409, ex.getStatus());
         assertEquals("You cannot change your own role.", ex.getMessage());
+    }
+
+    @Test
+    void reportBinSendsTypeAndDescriptionWithToken() throws Exception {
+        api.login("alex", "passw1234");
+
+        assertEquals("Report R1 for bin B103 sent.", api.reportBin("B103", ReportType.OVERFLOW, "full, again"));
+        assertEquals(List.of("{\"binId\":\"B103\",\"type\":\"OVERFLOW\",\"description\":\"full, again\"}"),
+                reportsBodies);
+        assertEquals(List.of("Bearer abc123"), reportsHeaders);
     }
 }
