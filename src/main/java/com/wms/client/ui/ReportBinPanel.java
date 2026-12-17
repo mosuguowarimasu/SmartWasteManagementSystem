@@ -25,6 +25,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
@@ -82,7 +83,7 @@ public class ReportBinPanel extends JPanel {
 
         JPanel form = Ui.formColumn();
         Ui.addRow(form, title, 0, true);
-        Ui.addRow(form, Ui.fieldLabel("Bin ID (e.g. B101) :"), 16, false);
+        Ui.addRow(form, Ui.fieldLabel("Bin ID (e.g. B101):"), 16, false);
         Ui.addRow(form, binIdField, 4, false);
         Ui.addRow(form, Ui.fieldLabel("Problem:"), 12, false);
         Ui.addRow(form, typeBox, 4, false);
@@ -109,7 +110,7 @@ public class ReportBinPanel extends JPanel {
     }
 
     private void send() {
-        String binId = binIdField.getText().trim();
+        String binId = binIdField.getText().trim().toUpperCase(Locale.ROOT); // b101 is fine too
         String description = descriptionArea.getText().trim();
         Optional<String> error = FormValidator.validateReport(binId, description, MAX_DESCRIPTION);
         if (error.isPresent()) {

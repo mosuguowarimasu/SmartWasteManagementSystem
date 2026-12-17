@@ -13,8 +13,8 @@ import com.wms.server.user.Role;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * one address, the method says what to do:
@@ -28,8 +28,6 @@ public class BinsHandler implements HttpHandler {
     private static final String BASE_PATH = "/bins";
     private static final String EMPTY_SUFFIX = "/empty";
     private static final int MAX_BODY_BYTES = 4096;
-    // letters and digits only: id goes into the address (/bins/N05) and into the csv
-    private static final Pattern ID_PATTERN = Pattern.compile("[A-Za-z0-9]{1,10}");
     private static final int MAX_LOCATION_LENGTH = 50;
     private static final int MAX_COORDINATE = 10_000; // metres, much bigger than any campus
 
@@ -114,7 +112,7 @@ public class BinsHandler implements HttpHandler {
             return;
         }
 
-        String id = request.id().trim();
+        String id = normalizeId(request.id());
         try {
             // new bin is empty and fine, the sensors change it later
             Bin bin = new Bin(id, request.location().trim(), BinCondition.GOOD, 0,
@@ -188,8 +186,9 @@ public class BinsHandler implements HttpHandler {
 
     /** null = request is fine, otherwise the message for the user */
     private static String validate(AddBinRequest request) {
-        if (request.id() == null || !ID_PATTERN.matcher(request.id().trim()).matches()) {
-            return "Bin ID must be 1-10 letters or digits.";
+        // letter + digits only, so the id is safe in the address (/bins/B101) and in the csv
+        if (!Bin.isValidId(normalizeId(request.id()))) {
+            return Bin.ID_RULE;
         }
         if (request.location() == null || request.location().isBlank()) {
             return "Enter a location.";
@@ -210,6 +209,11 @@ public class BinsHandler implements HttpHandler {
             return "Coordinates must be between 0 and " + MAX_COORDINATE + ".";
         }
         return null;
+    }
+
+    // "b101 " is taken as B101, ids in the seed are upper case
+    private static String normalizeId(String id) {
+        return id == null ? null : id.trim().toUpperCase(Locale.ROOT);
     }
 
     // context "/bins" also catches "/bins/anything", so check the exact path

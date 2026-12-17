@@ -1,5 +1,7 @@
 package com.wms.client;
 
+import com.wms.common.Bin;
+
 import java.util.Optional;
 
 /**
@@ -41,10 +43,9 @@ public final class FormValidator {
         if (id == null || id.isBlank()) {
             return Optional.of("Enter a bin ID.");
         }
-        // Check that the Bin ID follows the format CNNN
-        if (!id.matches("[A-Z][0-9]{3}")) {
-            return Optional.of("Bin ID must start with one capital letter followed by three numbers (e.g. B100)."
-            );
+        // same rule as the server, so a typo is caught before the request
+        if (!Bin.isValidId(id)) {
+            return Optional.of(Bin.ID_RULE);
         }
         if (location == null || location.isBlank()) {
             return Optional.of("Enter a location.");
@@ -62,6 +63,10 @@ public final class FormValidator {
     public static Optional<String> validateReport(String binId, String description, int maxDescription) {
         if (binId == null || binId.isBlank()) {
             return Optional.of("Enter a bin ID.");
+        }
+        // same rule as the server, so a typo is caught before the request
+        if (!Bin.isValidId(binId)) {
+            return Optional.of(Bin.ID_RULE);
         }
         if (description != null && description.trim().length() > maxDescription) {
             return Optional.of("Description must be at most " + maxDescription + " characters.");

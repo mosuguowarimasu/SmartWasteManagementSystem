@@ -47,4 +47,11 @@ class BinsSeedTest {
 
         assertEquals(bins.size(), ids.size());
     }
+
+    @Test
+    void idsFollowFormat() throws Exception {
+        for (Bin bin : readSeed()) {
+            assertTrue(Bin.isValidId(bin.id()), bin.id());
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.wms.client;
 
+import com.wms.common.Bin;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -32,7 +33,7 @@ class FormValidatorTest {
 
     @Test
     void binFormAcceptsFilledFields() {
-        assertTrue(FormValidator.validateNewBin("N05", "Nexus", "10", "20").isEmpty());
+        assertTrue(FormValidator.validateNewBin("N105", "Nexus", "10", "20").isEmpty());
     }
 
     @ParameterizedTest
@@ -46,6 +47,16 @@ class FormValidatorTest {
     @NullAndEmptySource
     @ValueSource(strings = {"ten", "1.5"})
     void binFormRejectsBadX(String x) {
-        assertTrue(FormValidator.validateNewBin("N05", "Nexus", x, "20").isPresent());
+        assertTrue(FormValidator.validateNewBin("N105", "Nexus", x, "20").isPresent());
+    }
+
+    @Test
+    void binFormRejectsBadIdFormat() {
+        assertEquals(Bin.ID_RULE, FormValidator.validateNewBin("N05", "Nexus", "10", "20").orElseThrow());
+    }
+
+    @Test
+    void reportFormRejectsBadIdFormat() {
+        assertEquals(Bin.ID_RULE, FormValidator.validateReport("N05", "", 500).orElseThrow());
     }
 }

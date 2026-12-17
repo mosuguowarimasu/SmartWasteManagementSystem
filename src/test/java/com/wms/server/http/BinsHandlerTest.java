@@ -119,7 +119,7 @@ class BinsHandlerTest {
 
     @Test
     void staffAddsBin201() throws Exception {
-        HttpResponse<String> response = add(Role.STAFF, "N05", "Nexus", 1, 10, 20);
+        HttpResponse<String> response = add(Role.STAFF, "N105", "Nexus", 1, 10, 20);
 
         assertEquals(201, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
@@ -128,31 +128,31 @@ class BinsHandlerTest {
 
     @Test
     void newBinIsEmptyAndInGoodCondition() throws Exception {
-        add(Role.STAFF, "N05", "Nexus", 1, 10, 20);
+        add(Role.STAFF, "N105", "Nexus", 1, 10, 20);
 
-        assertEquals(List.of(new Bin("N05", "Nexus", BinCondition.GOOD, 0, 1, 10, 20)), bins.findAll());
+        assertEquals(List.of(new Bin("N105", "Nexus", BinCondition.GOOD, 0, 1, 10, 20)), bins.findAll());
     }
 
     @Test
     void takenId409() throws Exception {
-        bins.save(new Bin("N05", "Nexus", BinCondition.GOOD, 40, 1, 10, 20));
+        bins.save(new Bin("N105", "Nexus", BinCondition.GOOD, 40, 1, 10, 20));
 
-        HttpResponse<String> response = add(Role.STAFF, "n05", "Kitchen", 1, 1, 1);
+        HttpResponse<String> response = add(Role.STAFF, "n105", "Kitchen", 1, 1, 1);
 
         assertEquals(409, response.statusCode());
-        assertEquals(40, bins.findById("N05").orElseThrow().fillPercent()); // old bin untouched
+        assertEquals(40, bins.findById("N105").orElseThrow().fillPercent()); // old bin untouched
     }
 
     @Test
     void floorOutOfRange400() throws Exception {
-        assertEquals(400, add(Role.STAFF, "N05", "Nexus", 0, 10, 20).statusCode());
-        assertEquals(400, add(Role.STAFF, "N05", "Nexus", 4, 10, 20).statusCode());
+        assertEquals(400, add(Role.STAFF, "N105", "Nexus", 0, 10, 20).statusCode());
+        assertEquals(400, add(Role.STAFF, "N105", "Nexus", 4, 10, 20).statusCode());
         assertTrue(bins.findAll().isEmpty());
     }
 
     @Test
     void commaInLocation400() throws Exception {
-        HttpResponse<String> response = add(Role.STAFF, "N05", "Nexus, floor 2", 1, 10, 20);
+        HttpResponse<String> response = add(Role.STAFF, "N105", "Nexus, floor 2", 1, 10, 20);
 
         assertEquals(400, response.statusCode());
         assertNotNull(messageOf(response));
@@ -164,6 +164,7 @@ class BinsHandlerTest {
         assertEquals(400, add(Role.STAFF, "", "Nexus", 1, 10, 20).statusCode());
         assertEquals(400, add(Role.STAFF, null, "Nexus", 1, 10, 20).statusCode());
         assertEquals(400, add(Role.STAFF, "N05/1", "Nexus", 1, 10, 20).statusCode());
+        assertEquals(400, add(Role.STAFF, "N05", "Nexus", 1, 10, 20).statusCode()); // too short
         assertTrue(bins.findAll().isEmpty());
     }
 

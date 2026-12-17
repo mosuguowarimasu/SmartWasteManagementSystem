@@ -1,4 +1,3 @@
-
 package com.wms.client.ui;
 
 import javax.swing.*;
@@ -55,7 +54,7 @@ public class RecyclingTipsPanel extends JPanel {
 
         // Collection date tip with clickable link
         addTip(tipsContainer, "Collection date",
-                "To find your waste collection date, click here.",
+                "To find your waste collection date, use the council website.",
                 "https://www.cardiff.gov.uk/article/2115/When-are-my-bins-collected");
 
         // Centre the tips container
@@ -131,19 +130,13 @@ public class RecyclingTipsPanel extends JPanel {
                 @Override
                 public void mouseClicked(MouseEvent e) {
 
+                    // some systems have no default browser, then just show the address
                     try {
-
-                        Desktop.getDesktop().browse(
-                                new URI(link)
-                        );
-
+                        Desktop.getDesktop().browse(new URI(link));
                     } catch (Exception ex) {
-
-                        ex.printStackTrace();
-
                         JOptionPane.showMessageDialog(
                                 RecyclingTipsPanel.this,
-                                "Unable to open the collection dates website.",
+                                "Cannot open the browser. Go to:\n" + link,
                                 "Error",
                                 JOptionPane.ERROR_MESSAGE
                         );
