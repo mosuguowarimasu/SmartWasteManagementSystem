@@ -82,7 +82,7 @@ public class ReportBinPanel extends JPanel {
 
         JPanel form = Ui.formColumn();
         Ui.addRow(form, title, 0, true);
-        Ui.addRow(form, Ui.fieldLabel("Bin ID:"), 16, false);
+        Ui.addRow(form, Ui.fieldLabel("Bin ID (e.g. B101) :"), 16, false);
         Ui.addRow(form, binIdField, 4, false);
         Ui.addRow(form, Ui.fieldLabel("Problem:"), 12, false);
         Ui.addRow(form, typeBox, 4, false);

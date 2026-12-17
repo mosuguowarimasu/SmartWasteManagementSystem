@@ -41,6 +41,11 @@ public final class FormValidator {
         if (id == null || id.isBlank()) {
             return Optional.of("Enter a bin ID.");
         }
+        // Check that the Bin ID follows the format CNNN
+        if (!id.matches("[A-Z][0-9]{3}")) {
+            return Optional.of("Bin ID must start with one capital letter followed by three numbers (e.g. B100)."
+            );
+        }
         if (location == null || location.isBlank()) {
             return Optional.of("Enter a location.");
         }
