@@ -34,7 +34,7 @@ public class MainFrame extends JFrame {
         root.add(menuPanel, MENU);
 
         setContentPane(root);
-        setSize(900, 520); // one size for all screens: the menu needs more room than the forms
+        setSize(900, 620); // one size for all screens: the menu needs more room than the forms
         setLocationRelativeTo(null);
     }
 
