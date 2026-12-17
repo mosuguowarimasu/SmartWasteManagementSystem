@@ -100,7 +100,7 @@ public class ManageBinsPanel extends JPanel {
 
         JPanel form = Ui.formColumn();
         Ui.addRow(form, title, 0, true);
-        Ui.addRow(form, Ui.fieldLabel("Bin ID:"), 16, false);
+        Ui.addRow(form, Ui.fieldLabel("Bin ID (e.g. B100):"), 16, false);
         Ui.addRow(form, idField, 4, false);
         Ui.addRow(form, Ui.fieldLabel("Location:"), 12, false);
         Ui.addRow(form, locationField, 4, false);

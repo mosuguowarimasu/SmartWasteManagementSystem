@@ -1,3 +1,4 @@
+
 package com.wms.client.ui;
 
 import com.wms.common.Bin;
@@ -11,11 +12,16 @@ import java.util.function.Consumer;
 /** rows of the optimal route screen, like the prototype plus floor. done is a checkbox */
 class RouteTableModel extends AbstractTableModel {
 
-    private static final String[] COLUMNS = {"Bin ID", "Location", "Floor", "Full (%)", "Done"};
-    private static final int DONE_COLUMN = 4;
+    private static final String[] COLUMNS = {
+            "Bin ID", "Location", "Floor", "Full (%)", "Condition", "Done"
+    };
+
+    // Done has moved from column 4 to column 5
+    private static final int DONE_COLUMN = 5;
 
     private List<Bin> bins = List.of();
     private final Set<String> done = new HashSet<>();
+
     // panel sends the request, the box is ticked only after the server said ok
     private final Consumer<Bin> onTick;
 
@@ -49,7 +55,7 @@ class RouteTableModel extends AbstractTableModel {
         return COLUMNS[column];
     }
 
-    // boolean column is drawn as a checkbox by jtable
+    // boolean column is drawn as a checkbox by JTable
     @Override
     public Class<?> getColumnClass(int column) {
         return switch (column) {
@@ -75,11 +81,13 @@ class RouteTableModel extends AbstractTableModel {
     @Override
     public Object getValueAt(int row, int column) {
         Bin bin = bins.get(row);
+
         return switch (column) {
             case 0 -> bin.id();
             case 1 -> bin.location();
             case 2 -> bin.floor();
             case 3 -> bin.fillPercent();
+            case 4 -> bin.condition().toString();
             case DONE_COLUMN -> done.contains(bin.id());
             default -> throw new IllegalArgumentException("No column " + column);
         };
