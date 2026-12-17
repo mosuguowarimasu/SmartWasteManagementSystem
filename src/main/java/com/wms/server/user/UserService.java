@@ -58,7 +58,7 @@ public class UserService {
 
     /** every user for the permissions screen */
     public List<User> allUsers() {
-        return List.of(); // todo
+        return repository.findAll();
     }
 
     /**
@@ -66,7 +66,12 @@ public class UserService {
      * otherwise the last staff could lock everyone out of permissions
      */
     public synchronized void changeRole(String staffLogin, String login, Role role) throws AuthException {
-        // todo
+        if (staffLogin.equalsIgnoreCase(login)) {
+            throw new AuthException(Reason.OWN_ROLE, "You cannot change your own role.");
+        }
+        if (!repository.updateRole(login, role)) {
+            throw new AuthException(Reason.USER_NOT_FOUND, "User " + login + " not found.");
+        }
     }
 
     /** Returns the user if login and password are right, otherwise throws AuthException. */

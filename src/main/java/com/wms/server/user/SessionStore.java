@@ -63,7 +63,7 @@ public class SessionStore {
 
     /** logs the user out everywhere, e.g. after their role changed */
     public void removeAllFor(String login) {
-        // todo
+        sessions.values().removeIf(session -> session.user().login().equalsIgnoreCase(login));
     }
 
     private record Session(User user, Instant expiresAt) {
